@@ -2905,6 +2905,21 @@ window.buildArtKit = function({ B, scene, groundHeight, breakables, checkpoints,
       const on = h.gate ? finOn : h.cp ? snapX >= h.cp.position.x : true, k = on ? 1 + 0.08 * Math.sin(t * 6 + h.x) : h.gate ? 1e-3 : 0.22;
       h.mesh.scaling.setAll(h.size * k);
     }
+    if (window.ClassicGame?.freshRun) {
+      window.ClassicGame.freshRun = false;
+      clearKept(-1e9);
+      clearLogs();
+      FX.hold = null;
+      FX.bt = -1;
+      for (const w of built.walls) {
+        w.mesh.isVisible = true;
+        if (!w.was && w.box.isEnabled()) w.noBack = true;
+      }
+      for (const c of popCrates) {
+        crateBackCancel(c);
+        if (!c.was && c.box.isEnabled()) c.noBack = true;
+      }
+    }
     for (const w of built.walls) {
       const en = w.box.isEnabled();
       if (w.was && !en) {

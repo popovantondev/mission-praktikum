@@ -131,6 +131,7 @@
       state.finished = false;
       display("");
       state.snapshot = null;
+      api.freshRun = true;
       for (const block of breakables) toggle(block, true);
       gfx.refreshShadows();
       place(0, true);
