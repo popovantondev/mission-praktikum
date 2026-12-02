@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1f4a73">
+<title>Mission Praktikum</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="ui.css?v=p20a">
+</head>
+<body>
+<div id="stage" aria-label="Mission Praktikum — Classic">
+  <div class="preload" aria-hidden="true"></div>
+  <div class="panorama" aria-hidden="true"><div class="pan-img"></div></div>
+  <canvas tabindex="0" aria-label="Spielstrecke Classic"></canvas>
+  <div id="ui"></div>
+</div>
+<!-- Служебные элементы: их читает classic.js и автотест; на экране не видны. -->
+<div class="sr-only" aria-hidden="true">
+  <p id="lesson"></p><output id="motion"></output><p id="status">Strecke wird geladen…</p>
+  <p id="hint"></p><progress id="charge" max="1" value="0"></progress><span id="charge-status"></span>
+</div>
+<script defer src="i18n.js?v=p19b"></script>
+<script defer src="vendor/babylon.js"></script>
+<script defer src="audio.js?v=p19e"></script>
+<script defer src="surface.js?v=play12"></script>
+<script defer src="veg.js?v=p19b"></script>
+<script defer src="sheep.js?v=p19f"></script>
+<script defer src="cow_r8.js?v=p19e"></script>
+<script defer src="alps.js?v=p19i"></script>
+<script defer src="ball_glass.js?v=play15"></script>
+<script defer src="hero.js?v=play17"></script>
+<script defer src="geo2.js?v=play12"></script>
+<script defer src="art_kit.js?v=p20a"></script>
+<script defer src="art.js?v=p16a"></script>
+<script defer src="life.js?v=p18a"></script>
+<script defer src="painterly.js?v=play11"></script>
+<script defer src="classic.js?v=p19e"></script>
+<script defer src="ui.js?v=p19g"></script>
+<script defer src="cursor.js?v=p19h"></script>
+<script defer src="fullscreen.js?v=play11"></script>
+<script defer src="touch.js?v=p19b"></script>
+</body>
+</html>

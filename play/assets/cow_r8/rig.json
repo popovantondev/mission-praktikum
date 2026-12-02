@@ -1,0 +1,77 @@
+{
+ "frames": 21,
+ "total": 67,
+ "fps": 5.0,
+ "anim": [
+  {
+   "kind": "graze",
+   "loop": {
+    "from": 0,
+    "count": 20
+   },
+   "fps": 3.57
+  },
+  {
+   "kind": "stand",
+   "loop": {
+    "from": 20,
+    "count": 21
+   },
+   "fps": 5.0,
+   "moo": {
+    "from": 41,
+    "count": 6
+   }
+  },
+  {
+   "kind": "graze",
+   "loop": {
+    "from": 47,
+    "count": 10
+   },
+   "fps": 3.57
+  },
+  {
+   "kind": "graze",
+   "loop": {
+    "from": 57,
+    "count": 10
+   },
+   "fps": 4.17
+  }
+ ],
+ "moo": {
+  "from": 41,
+  "count": 6
+ },
+ "hi": {
+  "cols": 7,
+  "tile": [
+   256,
+   162
+  ]
+ },
+ "lo": {
+  "cols": 12,
+  "tile": [
+   128,
+   81
+  ]
+ },
+ "crop": [
+  2,
+  1,
+  258,
+  163
+ ],
+ "srcSize": [
+  288,
+  182
+ ],
+ "anchor": [
+  0.38,
+  0.886
+ ],
+ "pingpong": true,
+ "mip": false
+}

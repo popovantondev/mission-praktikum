@@ -1,0 +1,98 @@
+{
+ "version": 4,
+ "scale": 0.5,
+ "size": [
+  375,
+  512
+ ],
+ "crop": [
+  380,
+  0
+ ],
+ "head_pivot": [
+  210.0,
+  205.0
+ ],
+ "ear_pivots": {
+  "3": [
+   170.0,
+   120.5
+  ],
+  "4": [
+   272.5,
+   88.5
+  ]
+ },
+ "limits": {
+  "head": [
+   -3.5,
+   3.5
+  ],
+  "left_ear": [
+   -4,
+   4
+  ],
+  "right_ear": [
+   -4,
+   4
+  ]
+ },
+ "atlases": {
+  "chew": {
+   "file": "chew_atlas.png",
+   "box": [
+    172,
+    165,
+    123,
+    55
+   ],
+   "columns": 5,
+   "count": 33
+  },
+  "blink": {
+   "file": "blink_atlas.png",
+   "box": [
+    157,
+    70,
+    141,
+    95
+   ],
+   "columns": 5,
+   "count": 17
+  },
+  "mouth": {
+   "file": "mouth_atlas.png",
+   "box": [
+    235,
+    170,
+    70,
+    65
+   ],
+   "columns": 5,
+   "count": 13
+  },
+  "surprise": {
+   "file": "surprise_atlas.png",
+   "box": [
+    135,
+    47,
+    170,
+    191
+   ],
+   "columns": 5,
+   "count": 17
+  },
+  "breath": {
+   "file": "breath_atlas.png",
+   "box": [
+    10,
+    175,
+    355,
+    250
+   ],
+   "columns": 5,
+   "count": 9
+  }
+ },
+ "note": "half-res crop of layers_for_anton/results/sheep_v4; box=[x,y,w,h] in crop px"
+}
