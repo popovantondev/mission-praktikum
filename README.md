@@ -1,15 +1,21 @@
+<p align="right"><a href="README.ru.md">Русский</a> · <b>Deutsch</b> · <a href="README.en.md">English</a></p>
+
 # Mission Praktikum
 
-**▶ [Play / Spielen / Играть](https://popovantondev.github.io/mission-praktikum/)**
+<a href="https://popovantondev.github.io/mission-praktikum/play/index.html"><img src="assets/web/hero.webp" width="880" alt="Mission Praktikum: die Kugel am Zieltor in den Alpen"></a>
 
-**EN.** A small 3D browser game: a ball rolls through the Alps — jumps, dash, log piles, cows and a sheep. Runs in Chrome, Edge and Safari, no install. Desktop only for now; phones and tablets will follow later. Controls: `D`/`→` push, `S`/`↓` brake, `Space` jump, `Shift` hold and release for a dash, `Esc` pause. Settings: graphics presets (Low…Ultra, Auto), sharpness, FPS limit. In-game text is German.
+### **[▶ Jetzt spielen](https://popovantondev.github.io/mission-praktikum/play/index.html)** · [Webseite](https://popovantondev.github.io/mission-praktikum/index.html) · [Alle Anwendungen](https://popovantondev.github.io/popovantondev/index.html)
 
-**DE.** Ein kleines 3D-Spiel im Browser: Eine Kugel rollt durch die Alpen – Sprünge, Sprint, Baumstämme, Kühe und ein Schaf. Läuft in Chrome, Edge und Safari, keine Installation. Vorerst nur am Computer; Handys und Tablets folgen später. Steuerung: `D`/`→` schubsen, `S`/`↓` bremsen, `Leertaste` springen, `Shift` halten und loslassen = Sprint, `Esc` Pause. Einstellungen: Grafikstufen (Niedrig…Ultra, Auto), Schärfe, FPS-Limit.
+Ein kleines 3D-Spiel im Browser: Eine Kugel rollt durch die Alpen – Sprünge, Sprint durch Holzstapel, Kühe und ein Schaf am Ziel. Ohne Installation. **Vorerst nur am Computer**; Handys und Tablets folgen später.
 
-**RU.** Небольшая 3D-игра в браузере: шар катится по Альпам — прыжки, спринт, брёвна, коровы и овца. Chrome, Edge, Safari, без установки. Пока только на компьютере; телефоны и планшеты — позже. Управление: `D`/`→` толчок, `S`/`↓` тормоз, `Пробел` прыжок, `Shift` удержать и отпустить — спринт, `Esc` пауза. Настройки: пресеты графики (Низкая…Ультра, Авто), чёткость, лимит FPS. Тексты в игре — на немецком.
+- **Steuerung:** `D`/`→` schubsen · `S`/`↓` bremsen · `Leertaste` springen (länger halten = höher) · `Shift` halten und loslassen = Sprint · `Esc` Pause · `F` Vollbild · `F3` FPS
+- **Einstellungen:** Grafikstufen (Niedrig…Ultra, Auto), Schärfe, FPS-Limit, Musik und Effekte, „Blitze reduzieren“
+- **Voraussetzungen:** Aktueller Desktop-Browser mit WebGL: Chrome, Edge oder Safari
+- **Technik:** JavaScript, Babylon.js (WebGL), Web Audio — die meisten Klänge entstehen live im Browser
 
-## Layout
-- `index*.html`, `assets/` — landing page (DE/RU/EN, light/dark).
-- `play/` — the game (static files).
+## Aufbau
 
-Credits and licenses: `play/CREDITS.md`, `play/LICENSES.md`, `play/vendor/license.md` (Babylon.js, Apache 2.0).
+- `index*.html`, `assets/` — Webseite (DE/RU/EN, hell/dunkel).
+- `play/` — das Spiel (statische Dateien); Spieltexte auf Deutsch.
+
+Lizenzen: [`play/CREDITS.md`](play/CREDITS.md), [`play/LICENSES.md`](play/LICENSES.md), [`play/vendor/license.md`](play/vendor/license.md) (Babylon.js, Apache 2.0).
