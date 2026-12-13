@@ -61,6 +61,16 @@
   addEventListener("keydown", (e) => {
     if (e.isTrusted && !e.metaKey && !e.ctrlKey && e.key !== "Unidentified") setHw(true);
   }, true);
+  cl.toggle("mouse-on", !coarse);
+  const setMouse = (v) => {
+    if (coarse && cl.contains("mouse-on") !== v) cl.toggle("mouse-on", v);
+  };
+  addEventListener("pointerdown", (e) => {
+    if (e.isTrusted) setMouse(e.pointerType === "mouse");
+  }, true);
+  addEventListener("pointermove", (e) => {
+    if (e.isTrusted && e.pointerType === "mouse") setMouse(true);
+  }, { capture: true, passive: true });
   addEventListener("pointerdown", (e) => {
     if (!e.isTrusted) return;
     if (e.pointerType === "touch" || e.pointerType === "pen") setHw(false);

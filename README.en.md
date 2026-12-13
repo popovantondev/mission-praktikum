@@ -6,12 +6,13 @@
 
 ### **[▶ Play now](https://popovantondev.github.io/mission-praktikum/play/index.html)** · [Website](https://popovantondev.github.io/mission-praktikum/index-en.html) · [All applications](https://popovantondev.github.io/popovantondev/index-en.html)
 
-A small 3D browser game: a ball rolls through the Alps — jumps, a dash through log piles, cows and a sheep at the finish. No installation. Runs on **computers, phones and tablets** (touch controls, landscape).
+A small 3D browser game: a ball rolls through the Alps — jumps, a dash through log piles, cows, and at the finish a sheep with the acceptance letter. No installation. Runs on **computers, phones and tablets** (touch controls, landscape).
 
-- **Controls:** `D`/`→` push · `S`/`↓` brake · `Space` jump (hold longer = higher) · `Shift` hold and release = dash (with `←` to the left) · `Esc` pause · `F` fullscreen · `F3` FPS
+- **New on 13 Dec 2026:** phones and tablets with touch controls · a low, warm sun and long shadows · a forested ridge, detailed fir trees even in the distance · dash left and right · the sheep with the letter at the goal · no flash while loading
+- **Computer controls:** `D`/`→` push · `A`/`←` roll back · `S`/`↓` brake · `Space` jump (hold longer = higher, again in the air = double jump) · `Shift` hold and release = dash forward · `Shift` + `←`/`A` dash left · `Shift` + `→`/`D` dash right · `Esc` pause · `F` fullscreen · `F3` FPS
+- **Touch controls:** stick on the left (← → roll, ↓ brake) · jump button (hold longer = higher) · charge button: hold and release = dash where the stick points. In the settings (“Touch-Steuerung”): look, floating/fixed stick or arrows, size, opacity, left-handed mode, vibration
 - **Settings:** Graphics presets (Low…Ultra, Auto), sharpness, FPS limit, music and effects, “Reduce flashes”
-- **Touch:** stick on the left, jump and dash buttons on the right
-- **Requirements:** A current browser with WebGL: Chrome, Edge or Safari
+- **Requirements:** computer – a current browser with WebGL (Chrome, Edge or Safari); phone and tablet – a current Safari or Chrome, in landscape
 - **Built with:** JavaScript, Babylon.js (WebGL), Web Audio — most sounds are synthesised live in the browser
 
 ## Layout

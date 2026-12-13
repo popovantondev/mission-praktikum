@@ -42,6 +42,10 @@
   const fpsTxt = el0("div", "fps-txt"), fpsCv = document.createElement("canvas");
   fpsCv.className = "fps-graph";
   fpsBox.append(fpsCv, fpsTxt);
+  fpsBox.addEventListener("click", (e) => {
+    if (e.target.closest(".fps-rec")) return;
+    fpsBox.classList.toggle("full");
+  });
   const fpsRec = document.createElement("button");
   fpsRec.type = "button";
   fpsRec.className = "fps-rec";
@@ -367,7 +371,8 @@
     const f1 = pct(0.99), f01 = pct(0.999);
     const g2 = game(), qs = g2?.getQuality?.(), deg = !!g2?.gfx?.degraded;
     const fmt = (ms) => (1e3 / ms).toFixed(0) + " (" + ms.toFixed(1) + " ms)";
-    fpsTxt.innerHTML = "<b>" + (1e3 / avg).toFixed(0) + " FPS</b> \xB7 " + avg.toFixed(1) + " ms<br>" + T("fpsLow1") + " " + fmt(f1) + "<br>" + T("fpsLow01") + " " + fmt(f01) + (qs ? "<br><small>" + (qs.setting === "auto" ? "AUTO \xB7 " : "") + String(qs.preset || qs.quality).toUpperCase() + (qs.sharpness && qs.sharpness !== 100 ? " \xB7 " + qs.sharpness + " %" : "") + (qs.setting === "auto" ? " \xB7 " + T("fpsScale") + " " + qs.pct + " %" : "") + "</small>" : "") + (deg ? '<br><small class="deg">' + T("fpsDegraded") + "</small>" : "") + (window.MPDiag && window.MPDiag.memLast ? "<br><small>\u2248 " + Math.round(window.MPDiag.memLast.gpuMB) + " MB Grafik</small>" : "");
+    fpsTxt.innerHTML = "<b>" + (1e3 / avg).toFixed(0) + " FPS</b> \xB7 " + avg.toFixed(1) + ' ms<span class="fps-more"><br>' + // 13.12: .fps-more — на касании прячется до тапа (ui.css)
+    T("fpsLow1") + " " + fmt(f1) + "<br>" + T("fpsLow01") + " " + fmt(f01) + (qs ? "<br><small>" + (qs.setting === "auto" ? "AUTO \xB7 " : "") + String(qs.preset || qs.quality).toUpperCase() + (qs.sharpness && qs.sharpness !== 100 ? " \xB7 " + qs.sharpness + " %" : "") + (qs.setting === "auto" ? " \xB7 " + T("fpsScale") + " " + qs.pct + " %" : "") + "</small>" : "") + (deg ? '<br><small class="deg">' + T("fpsDegraded") + "</small>" : "") + (window.MPDiag && window.MPDiag.memLast ? "<br><small>\u2248 " + Math.round(window.MPDiag.memLast.gpuMB) + " MB Grafik</small>" : "") + "</span>";
   }
   function fpsApply() {
     if (!fpsBox.isConnected) stage.appendChild(fpsBox);
