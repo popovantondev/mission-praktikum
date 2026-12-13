@@ -5,21 +5,15 @@
   const canvas = stage.querySelector("canvas");
   const game = () => window.ClassicGame;
   const KEY = "mp_settings_v1";
-  const settings = Object.assign({ music: 70, sfx: 80, reduceFlash: false, showProgress: false, quality: "auto", gfxCustom: null, sharpness: 100, showFps: false, fpsLimit: 60, gfxLevel: "high", mouseLock: false, motionBlur: 40, cursorColor: "sapphire" }, (() => {
+  const settings = Object.assign({ music: 70, sfx: 80, reduceFlash: false, showProgress: false, quality: "auto", gfxCustom: null, sharpness: 100, showFps: false, fpsLimit: 60, gfxLevel: "high", motionBlur: 40, cursorColor: "sapphire", touchMode: "float", touchSize: 100, touchAlpha: 80, touchLeft: false, touchVib: true, touchStyle: "A" }, (() => {
     try {
       return JSON.parse(localStorage.getItem(KEY)) || {};
     } catch {
       return {};
     }
   })());
-  if (!settings.mouseLockV2) {
-    settings.mouseLockV2 = true;
-    settings.mouseLock = false;
-    try {
-      localStorage.setItem(KEY, JSON.stringify(settings));
-    } catch {
-    }
-  }
+  delete settings.mouseLock;
+  delete settings.mouseLockV2;
   function applySettings(save = true) {
     document.body.classList.toggle("reduce-flash", !!settings.reduceFlash);
     document.body.classList.toggle("show-progress", !!settings.showProgress);
@@ -221,7 +215,7 @@
     }
   };
   perfLog.download = () => {
-    const blob = new Blob([JSON.stringify({ diag: window.MPDiag && window.MPDiag.dump(), runs: perfLog.runs(), currentFrames: runSaved && lastRunFrames ? lastRunFrames : perfLog().frames }, null, 1)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ diag: window.MPDiag && window.MPDiag.dump(), trend: window.MPDiag && window.MPDiag.trend, texReport: window.MPDiag && window.MPDiag.texReport, mem: window.MPDiag && window.MPDiag.mem ? window.MPDiag.mem(true) : null, runs: perfLog.runs(), currentFrames: runSaved && lastRunFrames ? lastRunFrames : perfLog().frames }, null, 1)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "perf_" + (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-").slice(0, 19) + ".json";
@@ -229,7 +223,7 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 4e3);
   };
   perfLog.downloadManual = (L) => {
-    const blob = new Blob([JSON.stringify({ kind: "manual", meta: L.meta, diag: window.MPDiag && window.MPDiag.dump(), runs: perfLog.runs(), currentFrames: L.frames }, null, 1)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ kind: "manual", meta: L.meta, diag: window.MPDiag && window.MPDiag.dump(), trend: window.MPDiag && window.MPDiag.trend, texReport: window.MPDiag && window.MPDiag.texReport, mem: window.MPDiag && window.MPDiag.mem ? window.MPDiag.mem(true) : null, runs: perfLog.runs(), currentFrames: L.frames }, null, 1)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "perf_manual_" + (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-").slice(0, 19) + ".json";
@@ -373,7 +367,7 @@
     const f1 = pct(0.99), f01 = pct(0.999);
     const g2 = game(), qs = g2?.getQuality?.(), deg = !!g2?.gfx?.degraded;
     const fmt = (ms) => (1e3 / ms).toFixed(0) + " (" + ms.toFixed(1) + " ms)";
-    fpsTxt.innerHTML = "<b>" + (1e3 / avg).toFixed(0) + " FPS</b> \xB7 " + avg.toFixed(1) + " ms<br>" + T("fpsLow1") + " " + fmt(f1) + "<br>" + T("fpsLow01") + " " + fmt(f01) + (qs ? "<br><small>" + (qs.setting === "auto" ? "AUTO \xB7 " : "") + String(qs.preset || qs.quality).toUpperCase() + (qs.sharpness && qs.sharpness !== 100 ? " \xB7 " + qs.sharpness + " %" : "") + (qs.setting === "auto" ? " \xB7 " + T("fpsScale") + " \xD7" + qs.autoScale.toFixed(2) : "") + "</small>" : "") + (deg ? '<br><small class="deg">' + T("fpsDegraded") + "</small>" : "");
+    fpsTxt.innerHTML = "<b>" + (1e3 / avg).toFixed(0) + " FPS</b> \xB7 " + avg.toFixed(1) + " ms<br>" + T("fpsLow1") + " " + fmt(f1) + "<br>" + T("fpsLow01") + " " + fmt(f01) + (qs ? "<br><small>" + (qs.setting === "auto" ? "AUTO \xB7 " : "") + String(qs.preset || qs.quality).toUpperCase() + (qs.sharpness && qs.sharpness !== 100 ? " \xB7 " + qs.sharpness + " %" : "") + (qs.setting === "auto" ? " \xB7 " + T("fpsScale") + " " + qs.pct + " %" : "") + "</small>" : "") + (deg ? '<br><small class="deg">' + T("fpsDegraded") + "</small>" : "") + (window.MPDiag && window.MPDiag.memLast ? "<br><small>\u2248 " + Math.round(window.MPDiag.memLast.gpuMB) + " MB Grafik</small>" : "");
   }
   function fpsApply() {
     if (!fpsBox.isConnected) stage.appendChild(fpsBox);
@@ -412,18 +406,146 @@
     if (onClick) b.addEventListener("click", onClick);
     return b;
   };
+  const MPScroll = (() => {
+    const ROWS = "button,label,input,output,select,textarea,h1,h2,h3,h4,h5,p,svg,img,canvas,.setting,.check,.fold,.bench-row,.bench-info,.gfx-status,.note,.logo,.heading,.press,[data-row]";
+    const SKIP = ".keyhint,.sbar,.plank-mark,.sfade,[aria-hidden=true].sr-only";
+    const own = (e) => {
+      for (const n of e.childNodes) if (n.nodeType === 3 && n.nodeValue.trim()) return true;
+      return false;
+    };
+    const rowsOf = (sc) => {
+      const out = [], walk = (e) => {
+        for (const c of e.children) {
+          if (c.matches(SKIP) || c.hidden) continue;
+          if ((c.matches(ROWS) || own(c)) && !(c.tagName !== "BUTTON" && c.firstElementChild && c.offsetHeight > sc.clientHeight * 0.4 && c.querySelector(ROWS))) out.push(c);
+          else walk(c);
+        }
+      };
+      walk(sc);
+      return out;
+    };
+    const band = (sc) => Math.max(10, Math.min(28, (parseFloat(getComputedStyle(sc).fontSize) || 16) * 1.1));
+    const smooth = (x) => {
+      x = Math.max(0, Math.min(1, x));
+      return x * x * (3 - 2 * x);
+    };
+    const state = /* @__PURE__ */ new WeakMap();
+    function update(sc) {
+      const st = state.get(sc);
+      if (!st) return;
+      const over = sc.scrollHeight > sc.clientHeight + 1;
+      const rect = sc.getBoundingClientRect(), top = rect.top + sc.clientTop, bot = top + sc.clientHeight, max = sc.scrollHeight - sc.clientHeight;
+      const F = band(sc), Ft = F * Math.min(1, sc.scrollTop / F), Fb = F * Math.min(1, Math.max(0, max - sc.scrollTop) / F);
+      const rows = rowsOf(sc), meas = rows.map((r) => r.getBoundingClientRect());
+      const now = new Set(rows);
+      for (const r of st.styled) if (!now.has(r)) {
+        r.style.opacity = "";
+        st.styled.delete(r);
+      }
+      rows.forEach((r, i) => {
+        const b = meas[i];
+        let o = 1;
+        if (over && b.height > 0) {
+          const dt = b.top - top, db = bot - b.bottom;
+          o = Math.min(Ft > 0 ? smooth(dt / Ft) : 1, Fb > 0 ? smooth(db / Fb) : 1);
+        }
+        const v = o >= 0.995 ? "" : o.toFixed(3);
+        if (r.style.opacity !== v) r.style.opacity = v;
+        if (v) st.styled.add(r);
+        else st.styled.delete(r);
+      });
+      if (st.band !== F) {
+        st.band = F;
+        sc.style.setProperty("--mp-band", F + "px");
+      }
+      if (st.over !== over) {
+        st.over = over;
+        sc.classList.toggle("mp-scrolls", over);
+      }
+      if (st.bar) {
+        const bar = st.bar;
+        bar.classList.toggle("on", over);
+        if (over) {
+          const d = bar.firstChild, room = bar.clientHeight - d.offsetHeight;
+          d.style.top = Math.round(room * Math.min(1, Math.max(0, sc.scrollTop / Math.max(1, max)))) + "px";
+        }
+      }
+    }
+    function attach(sc, opts = {}) {
+      if (state.has(sc)) return state.get(sc);
+      const st = { bar: null, styled: /* @__PURE__ */ new Set() };
+      state.set(sc, st);
+      sc.classList.add("mp-scroll");
+      if (opts.bar !== false) {
+        const bar = el("div", "sbar mp-sbar");
+        bar.append(el("i"));
+        sc.append(bar);
+        st.bar = bar;
+      }
+      if (sc.classList.contains("screen")) {
+        const items = [...sc.children].filter((c) => !c.matches(SKIP));
+        items[0]?.classList.add("mp-first");
+        items[items.length - 1]?.classList.add("mp-last");
+      }
+      const run = () => {
+        if (sc.isConnected) update(sc);
+      };
+      sc.addEventListener("scroll", run, { passive: true });
+      sc.addEventListener("focusin", (e) => {
+        if (e.target.matches?.(":focus-visible")) reveal(e.target);
+      });
+      const ro = new ResizeObserver(run);
+      ro.observe(sc);
+      const mo = new MutationObserver(run);
+      mo.observe(sc, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+      st.stop = () => {
+        ro.disconnect();
+        mo.disconnect();
+      };
+      update(sc);
+      return st;
+    }
+    function reveal(e) {
+      let sc = e.parentElement;
+      while (sc && !state.has(sc)) sc = sc.parentElement;
+      if (!sc || sc.scrollHeight <= sc.clientHeight + 1) return;
+      const rect = sc.getBoundingClientRect(), top = rect.top + sc.clientTop, bot = top + sc.clientHeight, F = band(sc) + 2;
+      const row = rowsOf(sc).find((r) => r.contains(e)), rb = row && row.getBoundingClientRect(), b = rb && rb.height + 2 * F <= sc.clientHeight ? rb : e.getBoundingClientRect();
+      const max = sc.scrollHeight - sc.clientHeight;
+      let d = 0;
+      if (b.top < top + F) d = b.top - top - F;
+      else if (b.bottom > bot - F) d = b.bottom - bot + F;
+      if (d) sc.scrollTop = Math.max(0, Math.min(max, sc.scrollTop + d));
+      update(sc);
+    }
+    const autoAttach = (n) => {
+      if (n.nodeType === 1 && n.classList.contains("screen") && /auto|scroll/.test(getComputedStyle(n).overflowY)) attach(n);
+    };
+    new MutationObserver((ms) => {
+      for (const m of ms) m.addedNodes.forEach(autoAttach);
+    }).observe(root, { childList: true });
+    return { attach, update, reveal, rowsOf };
+  })();
   let current = null;
   let overlayFrom = null;
   function show(name, node, onEsc, focusSel) {
     document.body.classList.add("ui-up");
     hideScreen(true);
     node.dataset.screen = name;
+    addKeyHint(node, name, !!onEsc);
     root.appendChild(node);
-    current = { name, node, onEsc };
+    current = { name, node, onEsc, at: performance.now() };
     const f = focusSel && node.querySelector(focusSel) || node.querySelector("button:not(:disabled), input");
     f?.focus({ preventScroll: true });
     syncCursor();
     return node;
+  }
+  function addKeyHint(node, name, esc) {
+    if (name === "title" || name === "loading") return;
+    const k = (t) => "<kbd>" + t + "</kbd>";
+    const h = el("div", "keyhint", "<span>" + k("\u2191") + k("\u2193") + " " + T("hintNav") + "</span>" + (name === "settings" ? "<span>" + k("\u2190") + k("\u2192") + " " + T("hintAdjust") + "</span>" : "") + "<span>" + k(T("keySpace")) + " / " + k("Enter") + " " + T("hintOk") + "</span>" + (esc ? "<span>" + k("Esc") + " " + T("hintBack") + "</span>" : ""));
+    h.setAttribute("aria-hidden", "true");
+    node.append(h);
   }
   function hideScreen(quiet) {
     if (current) {
@@ -433,14 +555,22 @@
     if (!quiet) syncCursor();
   }
   function syncCursor() {
+    const was = document.body.classList.contains("no-cursor");
     document.body.classList.toggle("no-cursor", playing && !current);
+    if (was && !document.body.classList.contains("no-cursor")) kickCursor();
     syncLock();
+    window.dispatchEvent(new Event("mp-playstate"));
   }
   function kickCursor() {
-    document.body.style.cursor = "default";
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      document.body.style.cursor = "";
-    }));
+    const kick = () => {
+      document.body.style.cursor = "default";
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.body.style.cursor = "";
+      }));
+    };
+    kick();
+    setTimeout(kick, 150);
+    setTimeout(kick, 500);
   }
   function releaseCursorForDialog() {
     try {
@@ -497,7 +627,7 @@
   }, true);
   const ui = (kind) => window.GameAudio?.ui?.(kind);
   const NAV = { ArrowDown: 1, KeyS: 1, ArrowRight: 1, KeyD: 1, ArrowUp: -1, KeyW: -1, ArrowLeft: -1, KeyA: -1 };
-  const focusables = () => [...current.node.querySelectorAll("button:not(:disabled), input")];
+  const focusables = () => [...current.node.querySelectorAll("button:not(:disabled), input:not(:disabled)")].filter((e) => e.offsetParent !== null);
   document.addEventListener("keydown", (event) => {
     if (!current || current.name === "title" || event.metaKey || event.ctrlKey || event.altKey) return;
     const items = focusables();
@@ -519,9 +649,14 @@
       if (event.repeat && i < 0) return;
       const next = items[i < 0 ? dir > 0 ? 0 : items.length - 1 : (i + dir + items.length) % items.length];
       next.focus({ preventScroll: true });
-      if (current.name === "settings") next.scrollIntoView?.({ block: "nearest" });
+      MPScroll.reveal(next);
       ui("nav");
     } else if ((event.code === "Space" || event.code === "Enter" || event.code === "NumpadEnter") && t && i >= 0) {
+      if (current.name === "finish" && performance.now() - (current.at || 0) < 1200) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (t.matches("input[type=range]")) {
         if (event.code !== "Space") event.preventDefault();
         return;
@@ -548,7 +683,7 @@
     s.append(
       el("h1", "logo", "Mission<br>Praktikum<small>" + T("tagline") + "</small>"),
       el("div", "ribbon rauten"),
-      el("div", "press", T("pressAny"))
+      el("div", "press", T(window.MPDevice?.touch ? "pressTap" : "pressAny"))
     );
     const go = () => {
       s.removeEventListener("click", go);
@@ -569,10 +704,13 @@
     s.focus({ preventScroll: true });
     s.dataset.act = "title";
   }
+  const fsSupported = () => !!(document.fullscreenEnabled && document.querySelector("#stage")?.requestFullscreen);
   function fsMenuBtn() {
-    const b = button(T("fullscreen"), "", "fullscreen");
+    if (!fsSupported()) return null;
+    const on = !!document.fullscreenElement;
+    const b = button(T(on ? "fullscreenOff" : "fullscreen"), "", "fullscreen");
     b.id = "fullscreen";
-    b.setAttribute("aria-pressed", String(!!document.fullscreenElement));
+    b.setAttribute("aria-pressed", String(on));
     return b;
   }
   function mainMenu() {
@@ -586,11 +724,12 @@
       button(T("play"), "primary", "play", modeScreen),
       custom,
       button(T("settings"), "", "settings", () => settingsScreen(mainMenu)),
-      fsMenuBtn(),
-      button(T("exit"), "", "exit", () => confirmBox(T("exitQ"), T("exitYes"), T("exitNo"), titleScreen))
+      ...[fsMenuBtn()].filter(Boolean)
     );
     s.append(el("h2", "heading", "Mission Praktikum"), el("div", "ribbon rauten"), m);
-    show("menu", s, () => document.querySelector("[data-screen=menu] [data-act=exit]")?.click());
+    const D = window.MPDevice;
+    if (D?.ios && !D.standalone && !fsSupported()) s.append(el("p", "a2hs", T("a2hs")));
+    show("menu", s, null);
   }
   function modeScreen() {
     const s = el("div", "screen");
@@ -612,9 +751,12 @@
     s.append(el("h2", "heading", T("chooseMode")), cards, button(T("back"), "", "back", mainMenu));
     show("modes", s, mainMenu, '[data-act="classic"]');
   }
+  let fineOpen = false, ctlOpen = false;
   function settingsScreen(back) {
     const s = el("div", back === mainMenu ? "screen" : "screen dim");
     const p = el("div", "plank panel");
+    let syncRanges = () => {
+    }, doFit = null;
     const slider = (id, label) => {
       const w = el("label", "setting");
       const out = el("output", "", settings[id] + "%");
@@ -635,34 +777,37 @@
       w.append(top, r);
       return w;
     };
-    const flash = el("label", "check", '<input type="checkbox" data-setting="reduceFlash"><span>' + T("reduceFlash") + "<small>" + T("reduceFlashSub") + "</small></span>");
-    const cb = flash.querySelector("input");
-    cb.checked = !!settings.reduceFlash;
-    cb.addEventListener("change", () => {
-      settings.reduceFlash = cb.checked;
-      applySettings();
-    });
-    const prog = el("label", "check", '<input type="checkbox" data-setting="showProgress"><span>' + T("progress") + "<small>" + T("progressSub") + "</small></span>");
-    const pb = prog.querySelector("input");
-    pb.checked = !!settings.showProgress;
-    pb.addEventListener("change", () => {
-      settings.showProgress = pb.checked;
-      applySettings();
-    });
-    const fpsRow = el("label", "check", '<input type="checkbox" data-setting="showFps"><span>' + T("showFps") + "<small>" + T("showFpsSub") + "</small></span>");
-    const fb = fpsRow.querySelector("input");
-    fb.checked = !!settings.showFps;
-    fb.addEventListener("change", () => {
-      settings.showFps = fb.checked;
-      applySettings();
-    });
-    const mlRow = el("label", "check", '<input type="checkbox" data-setting="mouseLock"><span>' + T("mouseLock") + "<small>" + T("mouseLockSub") + "</small></span>");
-    const mb = mlRow.querySelector("input");
-    mb.checked = !!settings.mouseLock;
-    mb.addEventListener("change", () => {
-      settings.mouseLock = mb.checked;
-      applySettings();
-    });
+    const check = (id, label, sub) => {
+      const w = el("label", "check", '<input type="checkbox" data-setting="' + id + '"><span>' + T(label) + "<small>" + T(sub) + "</small></span>");
+      w.title = T(sub);
+      const c = w.querySelector("input");
+      c.checked = !!settings[id];
+      c.addEventListener("change", () => {
+        settings[id] = c.checked;
+        applySettings();
+      });
+      return w;
+    };
+    const fold = (key, label, open, onToggle, kids) => {
+      const head = el("button", "fold", "<span>" + label + '</span><i aria-hidden="true"></i>');
+      head.type = "button";
+      head.dataset.act = "fold-" + key;
+      const body = el("div", "fold-body");
+      body.append(...kids);
+      body.hidden = !open;
+      head.setAttribute("aria-expanded", String(open));
+      head.addEventListener("click", () => {
+        const o = body.hidden;
+        body.hidden = !o;
+        head.setAttribute("aria-expanded", String(o));
+        onToggle(o);
+        doFit?.(true);
+        if (o) MPScroll.reveal(head);
+      });
+      const w = el("div", "fold-wrap fold-" + key);
+      w.append(head, body);
+      return w;
+    };
     const curRow = el("div", "setting");
     const cbtns = (window.MPCursor?.COLORS || ["sapphire", "amber", "emerald", "ruby"]).map((c) => {
       const b = el("button", "btn swatch", "");
@@ -671,6 +816,7 @@
       b.dataset.color = c;
       b.setAttribute("aria-label", T("cur_" + c));
       b.style.setProperty("--sw", "url(assets/cursor/" + c + "_hover@2x.png)");
+      b.append(el("i", "drop"));
       b.addEventListener("click", () => {
         settings.cursorColor = c;
         applySettings();
@@ -746,7 +892,7 @@
     flSeg.append(...flBtns);
     fpsLim.append(el("span", "top", "<span>" + T("fpsLimit") + "</span>"), flSeg);
     flSync();
-    const gsub = el("small", "sub gfx-sub", "");
+    const gsub = el("small", "gfx-status gfx-sub", "");
     const benchBtn = button(T("benchRedo"), "small-btn", "gfx-bench", async () => {
       const g2 = G();
       if (!g2?.runBenchmark || benchBtn.dataset.busy) return;
@@ -765,9 +911,9 @@
       }
     });
     const benchRow = el("div", "bench-row");
-    const benchTxt = el("small", "sub", "");
-    benchRow.append(benchTxt, benchBtn);
-    gfx.append(el("span", "top", "<span>" + T("graphics") + "</span>"), seg, lvRow, gsub, benchRow);
+    benchRow.append(gsub, benchBtn);
+    const benchTxt = el("small", "sub bench-info", "");
+    gfx.append(el("span", "top", "<span>" + T("graphics") + "</span>"), seg, lvRow, benchRow, benchTxt);
     const detail = (key, label, opts) => {
       const w = el("div", "setting gfx-detail");
       const sg = el("div", "seg mini");
@@ -816,8 +962,10 @@
       settings.sharpness = SH[+shR.value];
       shOut.textContent = settings.sharpness + " %";
       applySettings();
+      gsync();
     });
-    sharpRow.append(shTop, shR, el("small", "sub", T("sharpnessSub")));
+    const shSub = el("small", "sub", T("sharpnessSub"));
+    sharpRow.append(shTop, shR, shSub);
     const mbRow = slider("motionBlur", T("motionBlur")), mbOut = mbRow.querySelector("output"), mbR = mbRow.querySelector("input");
     mbR.addEventListener("input", () => {
       if (!effP().mblur && +mbR.value > 0) {
@@ -827,6 +975,9 @@
       }
       gsync();
     });
+    const fine = fold("fine", T("gfxFine"), fineOpen, (o) => {
+      fineOpen = o;
+    }, [sharpRow, mbRow, ...details]);
     const gpuShort = (g2) => {
       const m = /^ANGLE \([^,]*,\s*(.*)\)$/.exec(g2 || "");
       let s2 = m ? m[1] : String(g2 || "?");
@@ -846,17 +997,290 @@
       lvR.disabled = auto;
       lvRow.classList.toggle("off", auto);
       lvOut.textContent = settings.quality === "custom" ? T("gfxCustom") : lvName(lv);
-      gsub.textContent = settings.quality === "auto" ? T("gfxSub_auto").replace("{p}", base ? T("gfx" + base[0].toUpperCase() + base.slice(1)) : "\u2013") : T("gfxSub_" + settings.quality);
+      lvRow.hidden = auto;
+      fine.hidden = auto;
+      benchBtn.hidden = !auto;
+      const real = q?.pct, autoSh = auto && real;
+      const pName = base ? T("gfx" + base[0].toUpperCase() + base.slice(1)) : "\u2013";
+      gsub.textContent = auto ? T("gfxStatusAuto").replace("{p}", pName) + (real ? T("gfxStatusSharp").replace("{n}", real) : "") : T("gfxSub_" + settings.quality);
+      gsub.classList.toggle("sub", !auto);
       const bn = q?.bench;
       benchTxt.textContent = bn ? T("benchInfo").replace("{gpu}", gpuShort(bn.gpu)).replace("{p}", T("gfx" + bn.pick[0].toUpperCase() + bn.pick.slice(1))).replace("{ms}", bn.high != null ? String(bn.medium != null ? bn.medium : bn.high).replace(".", ",") : "\u2013") : T("benchNone");
+      benchTxt.hidden = !auto;
+      gsub.title = auto ? T("gfxSub_auto").replace("{p}", pName) + " " + benchTxt.textContent : "";
+      shR.disabled = !!autoSh;
+      sharpRow.classList.toggle("off", !!autoSh);
+      shOut.textContent = autoSh ? real + " % \xB7 Auto" : settings.sharpness + " %";
+      if (autoSh) shR.value = SH.reduce((bi, v, i) => Math.abs(v - real) < Math.abs(SH[bi] - real) ? i : bi, 0);
+      shSub.textContent = autoSh ? T("sharpnessAuto") : T("sharpnessSub") + (real ? " " + T("resNow").replace("{n}", real).replace("{auto}", "") : "");
       details.forEach((d) => d.sync(P));
       mbOut.textContent = P.mblur ? settings.motionBlur + "%" : T("mbOffPreset");
+      syncRanges();
+      doFit?.(false);
     }
     gsync();
-    p.append(el("h3", "", T("settings")), slider("music", T("music")), slider("sfx", T("sfx")), flash, prog, fpsRow, fpsLim, curRow, gfx, sharpRow, ...details, mbRow);
-    s.append(p, button(T("done"), "primary", "back", back));
+    let ctlFold = null;
+    if (window.MPDevice?.touch) {
+      const tm = el("div", "setting");
+      tm.append(el("span", "top", "<span>" + T("ctlMode") + "</span>"));
+      const tseg = el("div", "seg");
+      const tbtns = [["float", "ctlFloat"], ["fixed", "ctlFixed"], ["arrows", "ctlArrows"]].map(([v, k]) => {
+        const b = el("button", "btn seg-btn", T(k));
+        b.type = "button";
+        b.dataset.act = "ctl-" + v;
+        b.addEventListener("click", () => {
+          settings.touchMode = v;
+          applySettings();
+          tsync();
+        });
+        return b;
+      });
+      const tsync = () => tbtns.forEach((b) => {
+        const on = b.dataset.act === "ctl-" + settings.touchMode;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      tsync();
+      tseg.append(...tbtns);
+      tm.append(tseg);
+      const ts = el("div", "setting");
+      ts.append(el("span", "top", "<span>" + T("ctlStyle") + "</span>"));
+      const sseg = el("div", "seg");
+      const sbtns = [["A", "ctlStyleA"], ["B", "ctlStyleB"], ["C", "ctlStyleC"]].map(([v, k]) => {
+        const b = el("button", "btn seg-btn", T(k));
+        b.type = "button";
+        b.dataset.act = "ctlstyle-" + v;
+        b.addEventListener("click", () => {
+          settings.touchStyle = v;
+          applySettings();
+          ssync();
+        });
+        return b;
+      });
+      const ssync = () => sbtns.forEach((b) => {
+        const on = b.dataset.act === "ctlstyle-" + settings.touchStyle;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      ssync();
+      sseg.append(...sbtns);
+      ts.append(sseg);
+      const rng = (id, label, min, max) => {
+        const w = el("label", "setting");
+        const out = el("output", "", settings[id] + "%");
+        const top = el("span", "top");
+        top.append(el("span", "", label), out);
+        const r = el("input");
+        r.type = "range";
+        r.min = min;
+        r.max = max;
+        r.step = 5;
+        r.value = settings[id];
+        r.dataset.setting = id;
+        r.addEventListener("input", () => {
+          settings[id] = +r.value;
+          out.textContent = r.value + "%";
+          applySettings();
+        });
+        w.append(top, r);
+        return w;
+      };
+      ctlFold = fold("ctl", T("controls"), ctlOpen, (o) => {
+        ctlOpen = o;
+      }, [tm, ts, rng("touchSize", T("ctlSize"), 60, 140), rng("touchAlpha", T("ctlAlpha"), 30, 100), check("touchLeft", "ctlLeft", "ctlLeftSub"), ...navigator.vibrate ? [check("touchVib", "ctlVib", "ctlVibSub")] : []]);
+    }
+    const grp = (cls, ...kids) => {
+      const g2 = el("div", "sgroup " + cls);
+      g2.append(...kids);
+      return g2;
+    };
+    const gSound = grp("g-sound", slider("music", T("music")), slider("sfx", T("sfx")));
+    const gGfx = grp("g-gfx", gfx, fpsLim, fine);
+    const gCursor = grp("g-cursor", curRow);
+    const gShow = grp("g-show", check("reduceFlash", "reduceFlash", "reduceFlashSub"), check("showProgress", "progress", "progressSub"), check("showFps", "showFps", "showFpsSub"));
+    const gCtl = ctlFold ? grp("g-ctl", ctlFold) : null;
+    const pc = el("div", "pcols");
+    const colL = el("div", "pcol pcol-l"), colR = el("div", "pcol pcol-r"), full = el("div", "pfull");
+    pc.append(colL, colR, full);
+    let arranged = "";
+    const arrange = (cols, showRight) => {
+      const k = cols + "|" + (cols === 2 && !!showRight);
+      if (arranged === k) return;
+      const had = document.activeElement;
+      if (cols === 2) {
+        colL.append(...[gSound, gCursor, showRight ? null : gShow, gCtl].filter(Boolean));
+        colR.append(...[gGfx, showRight ? gShow : null].filter(Boolean));
+        full.append(fine);
+      } else {
+        gGfx.append(fine);
+        colL.append(...[gSound, gGfx, gCursor, gShow, gCtl].filter(Boolean));
+      }
+      p.classList.toggle("cols2", cols === 2);
+      arranged = k;
+      if (had && had !== document.activeElement && p.contains(had)) had.focus({ preventScroll: true });
+    };
+    arrange(1);
+    p.append(el("h3", "", T("settings")), pc);
+    const rangeFill = (r) => r.style.setProperty("--f", ((+r.value - +r.min) / Math.max(1e-9, +r.max - +r.min)).toFixed(4));
+    syncRanges = () => p.querySelectorAll("input[type=range]").forEach(rangeFill);
+    p.addEventListener("input", (e) => {
+      if (e.target.type === "range") rangeFill(e.target);
+    });
+    syncRanges();
+    const doneBtn = button(T("done"), "primary", "back", back);
+    const sbar = el("div", "sbar");
+    sbar.append(el("i"));
+    const topMark = el("div", "plank-mark");
+    s.append(p, doneBtn, sbar, topMark);
+    MPScroll.attach(p, { bar: false });
     show("settings", s, back);
+    let fitBusy = false, fitKey = "";
+    const vis = (e) => e.offsetParent !== null;
+    const rowsOf = () => [...p.querySelectorAll(".setting, .check, .fold, .bench-row, .bench-info")].filter(vis).filter((e) => !e.querySelector(".setting, .check, .fold"));
+    const keyOf = () => {
+      const hint = s.querySelector(".keyhint");
+      return s.clientWidth + "x" + s.clientHeight + "|" + (hint && getComputedStyle(hint).display !== "none") + "|" + p.textContent.length + "|" + rowsOf().length;
+    };
+    const fit = (force) => {
+      if (!s.isConnected || fitBusy) return;
+      const key = keyOf();
+      if (!force && key === fitKey) return;
+      fitBusy = true;
+      try {
+        s.style.fontSize = "";
+        const baseF = parseFloat(getComputedStyle(s).fontSize) || 16, MINF = Math.min(baseF, 10.5);
+        const hint = s.querySelector(".keyhint"), hv = hint && getComputedStyle(hint).display !== "none";
+        const padT = 24;
+        let padB = 16;
+        const setPad = () => {
+          padB = hv ? Math.max(16, s.clientHeight - hint.offsetTop + 6) : 16;
+          s.style.paddingTop = padT + "px";
+          s.style.paddingBottom = padB + "px";
+        };
+        p.style.flex = "none";
+        const set = (cols, roomy, f) => {
+          arrange(cols, false);
+          p.style.setProperty("--cols", cols);
+          p.style.maxHeight = "none";
+          s.style.fontSize = f + "px";
+          p.classList.toggle("lean", !roomy);
+          p.classList.toggle("compact", f < 12.5);
+          p.classList.remove("scrolls");
+          setPad();
+          if (cols === 2) {
+            const h0 = p.offsetHeight;
+            arrange(2, true);
+            if (p.offsetHeight >= h0 - 1) arrange(2, false);
+          }
+        };
+        const avail = () => s.clientHeight - padT - padB - doneBtn.offsetHeight - parseFloat(getComputedStyle(s).rowGap || 8) - 8;
+        const test = (cols, roomy, f) => {
+          set(cols, roomy, f);
+          const need = p.offsetHeight, av2 = avail();
+          const colOk = cols === 1 || Math.min(colL.offsetWidth, colR.offsetWidth) >= 15 * f;
+          const clip = [...p.querySelectorAll(".btn, .fold")].filter(vis).some((b) => b.scrollWidth > b.clientWidth + 1);
+          return { ok: need <= av2 - 1 && colOk && !clip, need, av: av2 };
+        };
+        let best = null;
+        for (const [cols, roomy] of [[2, true], [1, true], [2, false], [1, false]]) if (test(cols, roomy, baseF).ok) {
+          best = { cols, roomy, f: baseF };
+          break;
+        }
+        if (!best) for (const cols of [2, 1]) {
+          if (!test(cols, false, MINF).ok) continue;
+          let lo = MINF, hi = baseF;
+          for (let k = 0; k < 7; k++) {
+            const mid = (lo + hi) / 2;
+            if (test(cols, false, mid).ok) lo = mid;
+            else hi = mid;
+          }
+          if (!best || lo > best.f * 1.04) best = { cols, roomy: false, f: lo };
+        }
+        const scroll = !best;
+        if (scroll) best = { cols: 1, roomy: false, f: Math.max(MINF, Math.min(baseF, 13)) };
+        set(best.cols, best.roomy, best.f);
+        p.style.maxHeight = "";
+        const av = Math.max(80, avail() + 2);
+        if (scroll && p.offsetHeight > av) {
+          p.classList.add("scrolls");
+          const cs = getComputedStyle(p), bb = parseFloat(cs.borderBottomWidth) || 0, bt = parseFloat(cs.borderTopWidth) || 0;
+          const rel = (e) => {
+            let y = 0, n = e;
+            while (n && n !== p) {
+              y += n.offsetTop;
+              n = n.offsetParent;
+            }
+            return y;
+          };
+          const rows = rowsOf().map((e) => {
+            const t = rel(e);
+            return [t, t + e.offsetHeight];
+          });
+          let cut = 0;
+          for (const [, b] of rows) {
+            const y = b + 3;
+            if (bt + y + bb <= av && y > cut && !rows.some(([t2, b2]) => t2 < y && y < b2)) cut = y;
+          }
+          p.style.maxHeight = Math.max(80, cut ? bt + cut + bb : av) + "px";
+        } else p.style.maxHeight = av + "px";
+        p.classList.toggle("scrolls", p.scrollHeight > p.clientHeight + 1);
+        upd();
+        fitKey = keyOf();
+      } finally {
+        fitBusy = false;
+      }
+    };
+    doFit = fit;
+    const upd = () => {
+      topMark.style.left = p.offsetLeft + "px";
+      topMark.style.top = p.offsetTop + 1.5 + "px";
+      topMark.style.width = p.offsetWidth + "px";
+      const on = p.scrollHeight > p.clientHeight + 1;
+      sbar.classList.toggle("on", on);
+      const cs = getComputedStyle(p), bt = parseFloat(cs.borderTopWidth) || 0, bb = parseFloat(cs.borderBottomWidth) || 0;
+      MPScroll.update(p);
+      if (!on) return;
+      sbar.style.left = p.offsetLeft + p.offsetWidth - sbar.offsetWidth - 6 + "px";
+      sbar.style.top = p.offsetTop + 16 + "px";
+      sbar.style.height = Math.max(20, p.offsetHeight - 32) + "px";
+      const d = sbar.firstChild, room = sbar.clientHeight - d.offsetHeight, r = p.scrollTop / Math.max(1, p.scrollHeight - p.clientHeight);
+      d.style.top = Math.round(room * Math.min(1, Math.max(0, r))) + "px";
+    };
+    p.addEventListener("scroll", upd, { passive: true });
+    let fitRaf = 0;
+    const refit = () => {
+      cancelAnimationFrame(fitRaf);
+      fitRaf = requestAnimationFrame(() => fit(true));
+    };
+    const ro = new ResizeObserver(() => {
+      if (!s.isConnected) {
+        ro.disconnect();
+        return;
+      }
+      fit(false);
+      upd();
+    });
+    ro.observe(s);
+    ro.observe(p);
+    const mo = new MutationObserver(() => {
+      if (!s.isConnected) {
+        mo.disconnect();
+        return;
+      }
+      fit(false);
+    });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    refitSettings = refit;
+    fit(true);
+    document.fonts?.ready?.then(() => {
+      if (s.isConnected) {
+        fit(true);
+        upd();
+      }
+    });
   }
+  let refitSettings = () => {
+  };
   function confirmBox(text, yes, no, onYes, onNo) {
     const prev = current;
     const s = el("div", "screen modal");
@@ -883,9 +1307,10 @@
     );
     p.append(row);
     s.append(p);
+    addKeyHint(s, "confirm", true);
     s.dataset.screen = "confirm";
     root.appendChild(s);
-    current = { name: "confirm", node: s, onEsc: () => {
+    current = { name: "confirm", node: s, at: performance.now(), onEsc: () => {
       ui("back");
       close();
       onNo?.();
@@ -894,7 +1319,8 @@
     row.firstChild.focus();
   }
   let hud = null, playing = false;
-  async function startGame() {
+  async function startGame(levelId) {
+    if (typeof levelId !== "string") levelId = "L0";
     const g2 = game();
     if (!g2) return;
     if (!g2.ready) {
@@ -906,7 +1332,7 @@
     hideScreen();
     buildHud();
     applySettings(false);
-    g2.start();
+    g2.start(levelId);
     playing = true;
     syncCursor();
     window.GameAudio?.setMood("play");
@@ -929,10 +1355,11 @@
   function resumeGame() {
     hideScreen();
     game()?.resume();
+    window.dispatchEvent(new Event("mp-playstate"));
   }
   function restartGame() {
     hideScreen();
-    startGame();
+    startGame(game()?.levelId || "L0");
   }
   function pauseScreen() {
     const s = el("div", "screen dim");
@@ -941,10 +1368,15 @@
       button(T("resume"), "primary", "resume", resumeGame),
       button(T("restart"), "", "restart", () => confirmBox(T("restartQ"), T("restartYes"), T("cancel"), restartGame)),
       button(T("settings"), "", "settings", () => settingsScreen(pauseScreen)),
-      fsMenuBtn(),
+      ...[fsMenuBtn()].filter(Boolean),
       button(T("toMenu"), "", "to-menu", () => confirmBox(T("toMenuQ"), T("toMenuYes"), T("cancel"), mainMenu))
     );
+    const D = window.MPDevice;
+    if (D?.rot) m.insertBefore(button("\u21BB " + T("rotFlip"), "", "rot-flip", () => {
+      D.flipRot();
+    }), m.lastChild);
     s.append(el("h2", "heading", T("pause")), m);
+    if (D?.ios && !D.standalone && !fsSupported()) s.append(el("p", "a2hs", T("a2hs")));
     show("pause", s, resumeGame);
   }
   function buildHud() {
@@ -973,6 +1405,14 @@
     pauseBtn.setAttribute("aria-label", T("pauseAria"));
     pauseBtn.dataset.act = "pause";
     pauseBtn.addEventListener("click", pauseGame);
+    if (fsSupported()) {
+      const fsB = el("button", "icon-btn fs-btn", '<svg viewBox="0 0 24 24" class="stroke" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="fs-in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="fs-out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>');
+      fsB.type = "button";
+      fsB.dataset.act = "fs-hud";
+      fsB.title = T("fsHud") + " (F)";
+      fsB.setAttribute("aria-label", T("fsHud"));
+      btns.append(fsB);
+    }
     btns.append(pauseBtn);
     const top = el("div", "hud-top");
     const tip = el("div", "plank tip", '<span class="keys"></span><span class="txt"></span>');
@@ -1104,9 +1544,10 @@
     hud?.tip.classList.remove("on");
     const s = el("div", "screen finish");
     const p = el("div", "plank panel center");
-    p.append(el("div", "finish-star", "\u2605"), el("h3", "", T("thanks")), el("p", "finish-more", T("more")));
+    p.append(el("div", "finish-star", "\u2605"), el("h3", "", T("thanks")));
     const row = el("div", "row-btns");
-    row.append(button(T("again"), "primary", "again", restartGame), button(T("quit"), "", "quit", () => {
+    const next = button(T("next"), "", "next", nextLevel);
+    row.append(button(T("again"), "primary", "again", restartGame), next, button(T("quit"), "", "quit", () => {
       stopGame();
       mainMenu();
     }));
@@ -1114,6 +1555,23 @@
     s.append(p);
     show("finish", s, null, '[data-act="again"]');
     releaseCursorForDialog();
+  }
+  function nextLevel() {
+    const g2 = game();
+    if (g2?.levels?.L1?.ready) {
+      hideScreen();
+      startGame("L1");
+      return;
+    }
+    stopGame();
+    mainMenu();
+    toastSoon();
+  }
+  function toastSoon() {
+    const n = el("div", "toast on soon", T("soon"));
+    n.style.cssText = "position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:50;pointer-events:none";
+    root.appendChild(n);
+    setTimeout(() => n.remove(), 2600);
   }
   function onFinish() {
     releaseCursorForDialog();
@@ -1142,11 +1600,29 @@
   document.addEventListener("fullscreenchange", () => {
     if (!document.fullscreenElement && Date.now() - (window.__fsToggleAt || 0) > 800) pauseGame();
   });
+  document.addEventListener("fullscreenchange", () => {
+    if (!playing || current) kickCursor();
+  });
+  let curChk = 0;
+  window.addEventListener("mousemove", (e) => {
+    if (!e.isTrusted || !current) return;
+    const t = performance.now();
+    if (t - curChk < 250) return;
+    curChk = t;
+    try {
+      if (getComputedStyle(e.target).cursor === "none" || document.body.classList.contains("no-cursor")) {
+        document.body.classList.remove("no-cursor");
+        kickCursor();
+      }
+    } catch {
+    }
+  }, { passive: true, capture: true });
   window.addEventListener("blur", () => pauseGame());
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pauseGame();
   });
   window.MPUI = {
+    MPScroll,
     settings,
     onFinish: (fn) => finishHooks.push(fn),
     showFinishPlate,
@@ -1154,6 +1630,9 @@
     pause: pauseGame,
     get playing() {
       return playing;
+    },
+    get screenOpen() {
+      return !!current;
     }
   };
   const statusEl = document.querySelector("#status");

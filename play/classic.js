@@ -14,6 +14,8 @@
     },
     resume() {
     },
+    levels: { L0: { id: "L0", ready: true, finishX: 165 }, L1: { id: "L1", ready: false, soon: true } },
+    levelId: "L0",
     whenReady: new Promise((r) => {
       resolveReady = r;
     })
@@ -113,7 +115,7 @@
       mesh.computeWorldMatrix(true);
       if (mesh !== actor) gfx.refreshShadows();
     }, place = function(x, fall = false) {
-      Object.assign(state, { vx: 0, vy: 0, grounded: true, alive: true, countdown: 0, charging: false, charge: 0, dash: 0, landing: 0, idle: 0, jumpBuf: 0, djUsed: false, djQueue: 0, slopeBrake: false, windA: 0, coyote: 0, minHold: 0, dashRamp: 0, dashDist: 0, hop: false, hopCool: 0, detachTicks: 0, chargeQueued: false, slopeHist: [], crossed: false, finishing: false, prevSlope: 0, pop: null });
+      Object.assign(state, { face: 1, vx: 0, vy: 0, grounded: true, alive: true, countdown: 0, charging: false, charge: 0, dash: 0, landing: 0, idle: 0, jumpBuf: 0, djUsed: false, djQueue: 0, slopeBrake: false, windA: 0, coyote: 0, minHold: 0, dashRamp: 0, dashDist: 0, hop: false, hopCool: 0, detachTicks: 0, chargeQueued: false, slopeHist: [], crossed: false, finishing: false, prevSlope: 0, pop: null });
       adaptMoment = true;
       if (fall) {
         actor.position.set(x, centerY(x) + 3 * radius, 0);
@@ -129,6 +131,7 @@
       setBoredStage(0);
     }, reset = function() {
       state.finished = false;
+      state.runTicks = 0;
       display("");
       state.snapshot = null;
       api.freshRun = true;
@@ -152,7 +155,8 @@
     }, fireDash = function(auto) {
       const c = state.charge, held2 = state.chargeT || 0;
       state.dashV0 = state.vx;
-      state.dashTarget = Math.max(state.vx, 4.8 + 3.2 * c);
+      const fd = state.face || 1;
+      state.dashTarget = fd * Math.max(fd * state.vx, 4.8 + 3.2 * c);
       state.dashRamp = DASH_RAMP;
       state.dash = 0.55;
       state.dashDist = 0;
@@ -224,6 +228,7 @@
       }
     }, step = function({ up, back, down, jumpHeld, shiftHeld, anyKey, actions: actions2 }) {
       if (state.finished) return;
+      state.runTicks++;
       if (!state.alive) {
         if (state.pop) {
           popStep(state.pop);
@@ -244,6 +249,7 @@
         back = false;
         down = false;
       }
+      state.face = back && !up ? -1 : 1;
       state.landing = Math.max(0, state.landing - dt);
       state.coyote = Math.max(0, state.coyote - dt);
       state.minHold = Math.max(0, state.minHold - dt);
@@ -295,7 +301,7 @@
         const e = smooth01(1 - state.dashRamp / DASH_RAMP);
         state.vx = state.dashV0 + (state.dashTarget - state.dashV0) * e;
       } else if (state.dash > 0) {
-        state.vx = Math.max(0, state.vx - (down ? 15 : 4) * dt);
+        state.vx = Math.sign(state.vx) * Math.max(0, Math.abs(state.vx) - (down ? 15 : 4) * dt);
       } else if (state.slopeBrake) {
         state.vx += Math.sign(creep - state.vx) * Math.min(Math.abs(creep - state.vx), BRAKE * dt);
       } else if (state.charging || down || up === back) {
@@ -488,6 +494,7 @@
           state.snapshot = { x: cp.position.x, enabled: breakables.map((block) => block.position.x < cp.position.x ? block.isEnabled() : true) };
           display(T("hintCheckpoint"));
           sfx?.checkpoint();
+          if (!api.prewarming) window.MPRun?.save("checkpoint", api.levelId, state.runTicks * dt);
         }
       }
       if (actor.position.x >= finishX) state.crossed = true;
@@ -499,6 +506,7 @@
             state.finished = true;
             state.vx = 0;
             sfx?.finish();
+            if (!api.prewarming) window.MPRun?.save("finish", api.levelId, state.runTicks * dt);
             display(T("hintFinish"));
             api.onFinish?.();
             return;
@@ -596,6 +604,10 @@
       }
       const z = hero.zoom * hero.zoom * (3 - 2 * hero.zoom), gh = groundHeight(x);
       const baseZ = -Math.max(8.3, 9 * canvas.clientHeight / Math.max(canvas.clientWidth, 1));
+      {
+        const asp = canvas.clientWidth / Math.max(canvas.clientHeight, 1), fv = asp > window.MPExtent.MAX_ASPECT ? 2 * Math.atan(Math.tan(window.MPExtent.FOV / 2) * window.MPExtent.MAX_ASPECT / asp) : window.MPExtent.FOV;
+        if (camera.fov !== fv) camera.fov = fv;
+      }
       const lerp = (a, b) => a + (b - a) * z;
       const zb = hero.boredZoom * hero.boredZoom * (3 - 2 * hero.boredZoom), lerpB = (a, b) => a + (b - a) * zb;
       const pzo = state.pop ? state.pop.zo || 0 : 0;
@@ -632,7 +644,7 @@
       scene.render();
     }, hwScale = function() {
       const P = effParams(), dpr = Math.min(window.devicePixelRatio || 1, P.dpr || 2);
-      let hw = 1 / dpr * (P.fx ? 1 : 1.5) * autoScale * 100 / sharpness;
+      let hw = 1 / dpr * (P.fx ? 1 : 1.5) * autoScale * 100 / sharpness * (quality === "auto" && P.fx ? 100 / autoPct : 1);
       const cw = canvas.clientWidth || innerWidth, ch = canvas.clientHeight || innerHeight;
       hw = Math.max(hw, Math.sqrt(cw * ch / MAX_PX));
       return Math.round(hw * 1e4) / 1e4;
@@ -666,7 +678,7 @@
         return null;
       }
     }, autoAdapt = function(rdt) {
-      if (quality !== "auto" || autoBase === "low" || api.paused || api.lockScale || api.prewarming || api.benchmarking) return;
+      if (quality !== "auto" || presetName() === "low" || api.paused || api.lockScale || api.prewarming || api.benchmarking) return;
       adaptRing.push(rdt);
       if (adaptRing.length > 150) adaptRing.shift();
       const stand = state.alive && !state.finished && state.grounded && Math.abs(state.vx) < 0.4 && state.dash <= 0 && !state.charging;
@@ -770,10 +782,53 @@
     if (!B.__typedGeo) {
       B.__typedGeo = true;
       const GP = B.Geometry.prototype, setV = GP.setVerticesData, setI = GP.setIndices;
-      GP.setVerticesData = function(kind, data, ...rest) {
-        return setV.call(this, kind, Array.isArray(data) ? new Float32Array(data) : data, ...rest);
+      const VC8 = !/[?&]vc8=0/.test(location.search);
+      GP.setVerticesData = function(kind, data, updatable, ...rest) {
+        if (Array.isArray(data)) data = new Float32Array(data);
+        if (VC8 && kind === "color" && !updatable && (rest[0] == null || rest[0] === 4) && data && data.length >= 64) {
+          const nv = this.getTotalVertices();
+          if (nv && data.length === nv * 4) {
+            let ok = true;
+            for (let i = 0; i < data.length; i++) {
+              const v = data[i];
+              if (!(v >= 0 && v <= 1)) {
+                ok = false;
+                break;
+              }
+            }
+            if (ok) {
+              if (window.__vcKeep) (this.__vq || (this.__vq = {})).color = data;
+              const q = new Uint8Array(data.length);
+              for (let i = 0; i < data.length; i++) q[i] = Math.round(data[i] * 255);
+              this.setVerticesBuffer(new B.VertexBuffer(this._engine, q, kind, { updatable: false, postponeInternalCreation: this._meshes.length === 0, stride: 4, size: 4, type: B.VertexBuffer.UNSIGNED_BYTE, normalized: true }));
+              return;
+            }
+          }
+        }
+        if (VC8 && kind === "uv" && !updatable && (rest[0] == null || rest[0] === 2) && data && data.length >= 64) {
+          const nv = this.getTotalVertices();
+          if (nv && data.length === nv * 2) {
+            let ok = true;
+            for (let i = 0; i < data.length; i++) {
+              const v = data[i];
+              if (!(v >= 0 && v <= 1)) {
+                ok = false;
+                break;
+              }
+            }
+            if (ok) {
+              if (window.__vcKeep) (this.__vq || (this.__vq = {})).uv = data;
+              const q = new Uint16Array(data.length);
+              for (let i = 0; i < data.length; i++) q[i] = Math.round(data[i] * 65535);
+              this.setVerticesBuffer(new B.VertexBuffer(this._engine, q, kind, { updatable: false, postponeInternalCreation: this._meshes.length === 0, stride: 2, size: 2, type: B.VertexBuffer.UNSIGNED_SHORT, normalized: true }));
+              return;
+            }
+          }
+        }
+        return setV.call(this, kind, data, updatable, ...rest);
       };
       GP.setIndices = function(ix, ...rest) {
+        this._totalIndices = void 0;
         if (Array.isArray(ix)) {
           let mx = 0;
           for (let i = 0; i < ix.length; i++) if (ix[i] > mx) mx = ix[i];
@@ -811,6 +866,10 @@
       n: 0,
       buf: new Float64Array(512),
       t0: performance.now(),
+      trend: [],
+      tt: 0,
+      lastJs: 0,
+      acc: { n: 0, s: 0, j: 0, m: 0 },
       dump() {
         const out = [], n = Math.min(this.n, 128);
         for (let k = 0; k < n; k++) {
@@ -818,12 +877,91 @@
           out.push({ t: +((this.buf[i] - this.t0) / 1e3).toFixed(2), dtMs: +this.buf[i + 1].toFixed(1), jsMs: +this.buf[i + 2].toFixed(1), paused: !!this.buf[i + 3] });
         }
         return out;
+      },
+      mem(full) {
+        const MB = (b) => Math.round(b / 104857.6) / 10, r = { tex: 0, rt: 0, fb: 0, vb: 0, ib: 0, cpuGeo: 0, cpuPts: 0, canv: 0 }, top = full ? [] : null;
+        const chan = (f) => f === 0 || f === 1 || f === 6 || f === 8 ? 1 : f === 2 || f === 7 || f === 9 ? 2 : 4, per = (ty) => ty === 1 ? 4 : ty === 2 ? 2 : 1;
+        const texB = (t) => (t.format >= 13 && t.format <= 19 ? 4 : chan(t.format) * per(t.type)) * t.width * t.height * Math.max(1, t.depth || 1) * (t.isCube ? 6 : 1) * (t.generateMipMaps ? 4 / 3 : 1);
+        try {
+          for (const t of engine.getLoadedTexturesCache()) {
+            const b = texB(t), rt = t.source === 5 || t.source === 6 || t.source >= 12;
+            r[rt ? "rt" : "tex"] += b;
+            if (top && b > 1048576) top.push([(t.url || t.label || "?").split("/").pop().slice(-40), t.width + "x" + t.height, MB(b)]);
+          }
+          for (const w of engine._renderTargetWrapperCache || []) {
+            const s2 = Math.max(1, w.samples || 1), px2 = (w.width || 0) * (w.height || 0);
+            if (w._depthStencilBuffer) r.rt += px2 * 4 * s2;
+            if (s2 > 1 && w._MSAAFramebuffer) {
+              for (const t of w._textures || [w.texture]) if (t) r.rt += chan(t.format) * per(t.type) * px2 * s2;
+            }
+          }
+          const a = engine._gl && engine._gl.getContextAttributes ? engine._gl.getContextAttributes() : {}, px = canvas.width * canvas.height, s = a.antialias ? 4 : 1;
+          r.fb = px * (4 + (a.depth || a.stencil ? 4 : 0)) * s + (s > 1 ? px * 4 : 0) + px * 4 * 2;
+          const seen = /* @__PURE__ */ new Set();
+          for (const m of scene.meshes) {
+            const g = m.geometry;
+            if (g && !seen.has(g)) {
+              seen.add(g);
+              for (const k in g._vertexBuffers) {
+                const vb = g._vertexBuffers[k], db = vb && vb.getBuffer && vb.getBuffer(), bf = vb && vb._buffer;
+                if (db && !seen.has(db)) {
+                  seen.add(db);
+                  r.vb += db.capacity || 0;
+                }
+                if (bf && bf._data && !seen.has(bf._data)) {
+                  seen.add(bf._data);
+                  r.cpuGeo += bf._data.byteLength || bf._data.length * 8 || 0;
+                }
+              }
+              if (g._indexBuffer && !seen.has(g._indexBuffer)) {
+                seen.add(g._indexBuffer);
+                r.ib += g._indexBuffer.capacity || (g._totalIndices || (g._indices ? g._indices.length : 0)) * (g._indexBuffer.is32Bits ? 4 : 2);
+              }
+              if (g._indices) r.cpuGeo += g._indices.byteLength || g._indices.length * 8 || 0;
+              if (g._positionsCache) r.cpuPts += g._positionsCache.length * 56;
+            }
+            const ti = m._thinInstanceDataStorage;
+            if (ti && ti.matrixData && !seen.has(ti.matrixData)) {
+              seen.add(ti.matrixData);
+              r.vb += ti.matrixData.byteLength;
+              r.cpuGeo += ti.matrixData.byteLength;
+            }
+          }
+          for (const t of scene.textures) {
+            const c = t._canvas;
+            if (c && c.width) r.canv += c.width * c.height * 4;
+          }
+        } catch (e) {
+          r.err = String(e).slice(0, 80);
+        }
+        const out = {
+          gpuMB: MB(r.tex + r.rt + r.fb + r.vb + r.ib),
+          cpuMB: MB(r.cpuGeo + r.cpuPts + r.canv),
+          texMB: MB(r.tex),
+          rtMB: MB(r.rt),
+          canvasFbMB: MB(r.fb),
+          vbMB: MB(r.vb),
+          ibMB: MB(r.ib),
+          cpuGeoMB: MB(r.cpuGeo),
+          cpuPtsMB: MB(r.cpuPts),
+          dynCanvasMB: MB(r.canv),
+          fb: [canvas.width, canvas.height],
+          err: r.err
+        };
+        if (top) out.bigTex = top.sort((p, q) => q[2] - p[2]).slice(0, 15);
+        return out;
       }
     };
     const radius = 0.34;
     const finishX = 165;
+    const EXT = window.MPExtent.level({ finishX, layers: window.MPExtent.L0_LAYERS });
+    EXT.farLeft = Math.floor(EXT.layers.far.left / 4) * 4;
+    EXT.farRight = Math.ceil(EXT.layers.far.right / 4) * 4;
+    EXT.nearLeft = Math.floor(EXT.layers.near.left / 4) * 4;
+    EXT.nearRight = Math.ceil(EXT.layers.near.right / 4) * 4;
+    window.MPLevelExtent = EXT;
     const profile = [
-      [-8, 0],
+      [EXT.farLeft, 0],
       [12, 0],
       [22, -5],
       [50, -5],
@@ -833,7 +971,7 @@
       [110, -8],
       [118, -6.8],
       [175, -6.8],
-      [200, -6.8]
+      [EXT.farRight, -6.8]
     ];
     api.finishX = finishX;
     const ROUND = 1.5;
@@ -849,8 +987,8 @@
       return groundHeight(x) + radius * Math.sqrt(1 + s * s) + 5e-3 + (window.courseDeckLift ? window.courseDeckLift(x) : 0);
     };
     const terrainXs = [];
-    for (let x = profile[0][0]; x < 200; x += 0.25) terrainXs.push(x);
-    terrainXs.push(200);
+    for (let x = profile[0][0]; x < EXT.nearRight; x += 0.25) terrainXs.push(x);
+    terrainXs.push(EXT.nearRight);
     applyColor(B.MeshBuilder.CreateRibbon("meadow", {
       pathArray: [window.courseEdgeZ, -1.1, -0.9, 1, 1.4, 2, [2, -0.15]].map((z) => terrainXs.map((x) => new V(x, groundHeight(x) + (Array.isArray(z) ? z[1] : 0), typeof z === "function" ? z(x) : Array.isArray(z) ? z[0] : z))),
       sideOrientation: B.Mesh.DOUBLESIDE
@@ -1123,7 +1261,25 @@
       const SUN_DIR = new V(SUN.dx, -1, SUN.dz).normalize();
       sun.direction.copyFrom(SUN_DIR);
       const R = V.Cross(V.Up(), SUN_DIR).normalize(), U = V.Cross(SUN_DIR, R).normalize();
+      g.setSunDir = (dx, dz) => {
+        setReach(dx, dz);
+        SUN_DIR.set(dx, -1, dz).normalize();
+        sun.direction.copyFrom(SUN_DIR);
+        V.CrossToRef(V.Up(), SUN_DIR, R);
+        R.normalize();
+        V.CrossToRef(SUN_DIR, R, U);
+        U.normalize();
+        g.mapX = NaN;
+      };
       const HALF = 16, STEP = 3, AHEAD = 2;
+      let reachL = 0, reachR = 0, back = 22;
+      const setReach = (dx, dz) => {
+        const r = 12 * Math.hypot(dx, dz);
+        reachL = dx > 0 ? 12 * dx : 0;
+        reachR = dx < 0 ? -12 * dx : 0;
+        back = 22 + r;
+        sun.shadowMaxZ = 18 + 2 * back;
+      };
       let TEX = 2 * HALF / 1024;
       sun.autoUpdateExtends = false;
       sun.autoCalcShadowZBounds = false;
@@ -1134,6 +1290,7 @@
       sun.orthoTop = HALF;
       sun.shadowMinZ = 4;
       sun.shadowMaxZ = 40;
+      setReach(SUN.dx, SUN.dz);
       bindMap();
       g.shadows = sg;
       g.shadowLevel = 2;
@@ -1163,9 +1320,12 @@
         g.mapX = Math.round(want / STEP) * STEP;
         const c = new V(g.mapX, groundHeight(g.mapX), 2);
         const a = Math.round(V.Dot(c, R) / TEX) * TEX, b = Math.round(V.Dot(c, U) / TEX) * TEX;
-        sun.position.copyFrom(R.scale(a).addInPlace(U.scale(b)).addInPlace(SUN_DIR.scale(V.Dot(c, SUN_DIR) - 22)));
+        sun.position.copyFrom(R.scale(a).addInPlace(U.scale(b)).addInPlace(SUN_DIR.scale(V.Dot(c, SUN_DIR) - back)));
         rl.length = 0;
-        for (const m of casters) if (Math.abs(sx.get(m) - g.mapX) < 21 && m.isEnabled()) rl.push(m);
+        for (const m of casters) {
+          const dd = sx.get(m) - g.mapX;
+          if (dd > -21 - reachL && dd < 21 + reachR && m.isEnabled()) rl.push(m);
+        }
         sm.resetRefreshCounter();
       };
       const pipe = new B.DefaultRenderingPipeline("fx", false, scene, [camera]);
@@ -1207,41 +1367,73 @@
       let mblur = null;
       const glr = (scene.getEngine().getGlInfo?.() || {}).renderer || "", softGL = /swiftshader|llvmpipe|software/i.test(glr);
       const mbMode = softGL ? "off" : window.MB_MODE || "object";
-      if (mbMode !== "off") try {
+      let mbOk = mbMode !== "off";
+      if (mbOk) {
         const SS = B.Effect.ShadersStore, KEY = "motionBlurPixelShader", BAD = "gl_FragColor.a=1.0;";
         if (SS[KEY] && SS[KEY].includes(BAD)) SS[KEY] = SS[KEY].replace(BAD, "");
-        if (!SS[KEY] || SS[KEY].includes(BAD)) throw new Error("motion blur shader not patched");
-        const gbr = scene.enableGeometryBufferRenderer(0.5);
-        if (!gbr) throw new Error("geometry buffer unsupported");
-        gbr.enableNormal = false;
-        gbr.enableDepth = false;
-        mblur = new B.MotionBlurPostProcess("motion-blur", scene, 1, camera, void 0, void 0, void 0, void 0, void 0, true);
-        mblur.isObjectBased = mbMode === "object";
-        mblur.samples = 4;
-        mblur.motionBlurSamples = 16;
-      } catch (e) {
-        console.warn("motion blur off:", e);
-        mblur = null;
+        if (!SS[KEY] || SS[KEY].includes(BAD)) {
+          console.warn("motion blur off: shader not patched");
+          mbOk = false;
+        }
       }
-      g.mblur = mblur;
+      const mbMake = () => {
+        if (mblur || !mbOk) return mblur;
+        try {
+          const gbr = scene.enableGeometryBufferRenderer(0.5);
+          if (!gbr) throw new Error("geometry buffer unsupported");
+          gbr.enableNormal = false;
+          gbr.enableDepth = false;
+          mblur = new B.MotionBlurPostProcess("motion-blur", scene, 1, camera, void 0, void 0, void 0, void 0, void 0, true);
+          mblur.isObjectBased = mbMode === "object";
+          mblur.samples = 4;
+          mblur.motionBlurSamples = 16;
+        } catch (e) {
+          console.warn("motion blur off:", e);
+          mbOk = false;
+          mbDrop();
+        }
+        g.mblur = mblur;
+        return mblur;
+      };
+      const mbDrop = () => {
+        if (mblur) {
+          try {
+            camera.detachPostProcess(mblur);
+            mblur.dispose(camera);
+          } catch {
+          }
+          mblur = null;
+        }
+        try {
+          if (scene.geometryBufferRenderer) scene.disableGeometryBufferRenderer();
+        } catch {
+        }
+        g.mblur = null;
+        g.mblurOn = false;
+        g.mbIsRest = false;
+      };
+      g.mblur = null;
+      g.mbAvailable = () => mbOk;
       g.mbStrength = 0.2;
       const mbWanted = () => !g.low && !g.degraded && !!(g.P && g.P.mblur) && g.mbStrength > 1e-3;
       g.setMotionBlur = (on) => {
-        if (!mblur) return;
-        on = on && g.mbStrength > 1e-3;
-        if (on && !g.mblurOn) camera.attachPostProcess(mblur);
-        else if (!on && g.mblurOn) camera.detachPostProcess(mblur);
-        g.mblurOn = on;
+        on = !!on && g.mbStrength > 1e-3 && mbOk;
+        if (!on) {
+          if (mblur || scene.geometryBufferRenderer) mbDrop();
+          return;
+        }
+        if (!mbMake()) return;
+        g.mblurOn = true;
         g.mbIsRest = false;
         mblur.motionStrength = g.mbStrength;
         const gbr = scene.geometryBufferRenderer;
-        if (gbr) gbr.renderList = on ? g.mbList || null : [];
+        if (gbr) gbr.renderList = g.mbList || null;
       };
       g.setMotionStrength = (pct) => {
         g.mbStrength = Math.max(0, Math.min(1, (+pct || 0) / 100)) * 0.5;
         g.setMotionBlur(mbWanted());
       };
-      g.mblurOn = !!mblur;
+      g.mblurOn = false;
       g.mbRest = (rest) => {
         if (!g.mblurOn || g.mbIsRest === rest) return;
         g.mbIsRest = rest;
@@ -1328,7 +1520,7 @@
     const THRUST = 6, AIR_THRUST = 3, BRAKE = 9;
     const WALL_E = 0.45, WALL_REST = 0.4, GATE_V = 6, GATE_DIST = 1, GATE_KEEP = 0.75;
     const GATE_HX = 0.275;
-    const state = { vx: 0, vy: 0, grounded: true, alive: true, countdown: 0, snapshot: null, idle: 0, charge: 0, dash: 0, landing: 0, jumpBuf: 0, djUsed: false, djQueue: 0, landedAt: -1, jumpedAt: -1, slopeBrake: false, windA: 0, tick: 0, coyote: 0, minHold: 0, dashRamp: 0, dashV0: 0, dashTarget: 0, dashDist: 0, hop: false, hopCool: 0, detachTicks: 0, chargeQueued: false, slopeHist: [], crossed: false, finishing: false, prevSlope: 0 };
+    const state = { vx: 0, vy: 0, grounded: true, alive: true, countdown: 0, snapshot: null, idle: 0, charge: 0, dash: 0, landing: 0, jumpBuf: 0, djUsed: false, djQueue: 0, landedAt: -1, jumpedAt: -1, slopeBrake: false, windA: 0, tick: 0, coyote: 0, minHold: 0, dashRamp: 0, dashV0: 0, dashTarget: 0, dashDist: 0, hop: false, hopCool: 0, detachTicks: 0, chargeQueued: false, slopeHist: [], crossed: false, finishing: false, prevSlope: 0, runTicks: 0 };
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const WIND_MAX = 0.4, WIND_SAFE = 8, WIND_CORRIDORS = [[14, 27], [40, 62], [66, 89], [96, 124], [140, 165]];
     const windHazards = () => {
@@ -1377,7 +1569,8 @@
       ultra: { shadows: 3, aa: 8, fx: 1, veg: 1, mblur: true, dpr: 3 }
     };
     const SHARP = [50, 75, 100, 150, 200];
-    const MAX_PX = 4096 * 4096;
+    const DEV = window.MPDevice || {};
+    const MAX_PX = DEV.phone ? 22e5 : 4096 * 4096;
     const cleanParams = (c) => {
       c = c || {};
       const h = PRESETS.high;
@@ -1390,14 +1583,17 @@
         dpr: +c.dpr === 3 ? 3 : 2
       };
     };
-    let quality = "auto", autoScale = 1, refreezeIn = 0, sharpness = 100, custom = cleanParams(PRESETS.high), autoBase = "high", lastHw = 0;
+    let quality = "auto", autoScale = 1, refreezeIn = 0, sharpness = 100, custom = cleanParams(PRESETS.high), autoBase = DEV.phone ? "low" : DEV.touch || DEV.weakHw ? "medium" : "high", lastHw = 0;
+    const AUTO_PCT_OK = 90, AUTO_PCT_WEAK = 75;
+    let autoPct = DEV.phone || DEV.weakHw || DEV.touch ? AUTO_PCT_WEAK : AUTO_PCT_OK;
+    const STEP_DOWN = { ultra: "high", high: "medium", medium: "low", low: "low" };
     let adaptMoment = false, adaptLast = -1e9, adaptTry = null, adaptOff = false, upTry = null, upOff = false;
     const adaptRing = [];
     const adaptReset = () => {
       adaptRing.length = 0;
       adaptLast = performance.now();
     };
-    const presetName = () => quality === "auto" ? autoBase : quality;
+    const presetName = () => quality === "auto" ? STEP_DOWN[autoBase] || "medium" : quality;
     const effParams = () => quality === "custom" ? custom : PRESETS[presetName()] || PRESETS.high;
     let gfxKey = "";
     const keyOf = (q, c, sh) => JSON.stringify([q, q === "custom" ? c : 0, sh]);
@@ -1438,6 +1634,8 @@
       qInfo.sharpness = sharpness;
       qInfo.hw = lastHw;
       qInfo.bench = benchCache;
+      qInfo.pct = lastHw ? Math.round(100 / (lastHw * Math.min(window.devicePixelRatio || 1, 2))) : 100;
+      qInfo.autoPct = autoPct;
       return qInfo;
     };
     api.PRESETS = PRESETS;
@@ -1499,6 +1697,7 @@
         }
         benchCache = res;
         autoBase = pick;
+        autoPct = pick === "high" && !DEV.phone ? AUTO_PCT_OK : AUTO_PCT_WEAK;
       } catch (e) {
         console.warn("benchmark:", e);
       }
@@ -1627,6 +1826,7 @@
       }
       return ticks;
     };
+    api.runTime = () => state.runTicks * dt;
     api.dt = dt;
     api.radius = radius;
     api.breakables = breakables;
@@ -1643,6 +1843,11 @@
     api.pos = () => actor.position.x;
     api.actor = actor;
     for (const mesh of [...checkpoints, finish, ...breakables, ...spikes]) mesh.computeWorldMatrix(true);
+    try {
+      window.MPBeauty && (api.beauty = window.MPBeauty({ B, scene, api, gfx, camera, groundHeight, updateArt, finishX, lights: { sun, ambient, fill } }));
+    } catch (e) {
+      console.warn("beauty:", e);
+    }
     await scene.whenReadyAsync();
     const savedUi = (() => {
       try {
@@ -1652,7 +1857,10 @@
       }
     })();
     const benchOld = benchRead(), gpuNow = gpuName();
-    if (benchOld && benchOld.gpu === gpuNow && Object.hasOwn(RANK, benchOld.pick)) autoBase = benchOld.pick;
+    if (benchOld && benchOld.gpu === gpuNow && Object.hasOwn(RANK, benchOld.pick)) {
+      autoBase = benchOld.pick;
+      autoPct = benchOld.pick === "high" && !DEV.phone ? AUTO_PCT_OK : AUTO_PCT_WEAK;
+    }
     quality = Object.hasOwn(PRESETS, savedUi.quality) || savedUi.quality === "custom" ? savedUi.quality : "auto";
     custom = cleanParams(savedUi.gfxCustom);
     sharpness = SHARP.includes(+savedUi.sharpness) ? +savedUi.sharpness : 100;
@@ -1688,14 +1896,20 @@
       for (let i = 0; i < n; i++) tick();
       return state.tick;
     };
-    api.start = () => {
+    api.start = (levelId = "L0") => {
+      const lv = api.levels[levelId];
+      if (!lv || !lv.ready) return false;
+      api.levelId = levelId;
       clearInput();
       reset();
       api.paused = false;
       api.running = true;
       canvas.focus({ preventScroll: true });
       let elapsed = dt / 2;
-      let lastLoopT = performance.now(), lastDrawT = 0, nextDrawT = 0;
+      let lastLoopT = performance.now(), lastDrawT = 0, nextDrawT = 0, pausedDraws = 0;
+      api.wakeDraw = () => {
+        pausedDraws = 0;
+      };
       frameDtMs = -1;
       engine.stopRenderLoop();
       engine.runRenderLoop(() => {
@@ -1703,7 +1917,7 @@
           lastLoopT = performance.now();
           return;
         }
-        const now = performance.now(), raw = Math.min((now - lastLoopT) / 1e3, 0.1);
+        const now = performance.now(), rawMs = Math.min(now - lastLoopT, 1e3), raw = Math.min(rawMs / 1e3, 0.05);
         lastLoopT = now;
         let step2 = raw;
         for (const c of SNAP) if (Math.abs(raw - c) < 0.2 * c) {
@@ -1727,6 +1941,10 @@
         } else {
           elapsed = dt / 2;
         }
+        if (api.paused && !api.alwaysDraw) {
+          if (pausedDraws >= 4) return;
+          pausedDraws++;
+        } else pausedDraws = 0;
         if (!api.uncapped && api.fpsLimit !== 0) {
           const iv = 1e3 / (api.fpsLimit === 30 ? 30 : 60);
           if (lastDrawT && now < nextDrawT - 2) return;
@@ -1738,13 +1956,40 @@
         api.drawT = now;
         api.drawN = (api.drawN || 0) + 1;
         {
-          const dtMs = raw * 1e3, js = performance.now() - now;
+          const dtMs = rawMs, js = performance.now() - now;
+          MPDiag.lastJs = js;
           if (dtMs > 40 || js > 30) {
             const D = MPDiag, i = D.n++ % 128 * 4;
             D.buf[i] = now;
             D.buf[i + 1] = dtMs;
             D.buf[i + 2] = js;
             D.buf[i + 3] = api.paused ? 1 : 0;
+          }
+        }
+        {
+          const D = MPDiag, A = D.acc;
+          A.n++;
+          A.s += rawMs;
+          A.j += D.lastJs;
+          if (rawMs > A.m) A.m = rawMs;
+          if (now - D.tt >= 5e3) {
+            if (D.tt) {
+              const au = window.GameAudio?.diag?.(), r = { t: +((now - D.t0) / 1e3).toFixed(1), fr: A.n, dt: +(A.s / A.n).toFixed(2), dtMax: +A.m.toFixed(1), js: +(A.j / A.n).toFixed(2), act: scene.getActiveMeshes().length, mesh: scene.meshes.length, mat: scene.materials.length, tex: scene.textures.length, paused: !!api.paused, au };
+              if (performance.memory) r.heapMB = +(performance.memory.usedJSHeapSize / 1048576).toFixed(0);
+              {
+                const m = D.mem(false);
+                r.gpuMB = m.gpuMB;
+                r.cpuMB = m.cpuMB;
+                D.memLast = m;
+              }
+              if (D.trend.length >= 720) D.trend.shift();
+              D.trend.push(r);
+            }
+            D.tt = now;
+            A.n = 0;
+            A.s = 0;
+            A.j = 0;
+            A.m = 0;
           }
         }
       });
@@ -1785,6 +2030,7 @@
       setScale();
       draw();
     }).observe(canvas);
+    window.addEventListener("mp-settings", () => api.wakeDraw?.());
     draw();
     if (!/[?&]keepdata=1/.test(location.search)) {
       const seen = /* @__PURE__ */ new Set();
@@ -1800,11 +2046,28 @@
             bf._data = null;
           }
         }
+        if (g._indices && g._indices.length && !g._indexBufferIsUpdatable && g._indexBuffer) {
+          freed += g._indices.byteLength || g._indices.length * 8;
+          g._totalIndices = g._indices.length;
+          g._indices = [];
+        }
+        if (g._positionsCache && g._positionsCache.length) {
+          freed += g._positionsCache.length * 56;
+          g._positionsCache = [];
+          g._positions = null;
+        }
       }
       api.cpuGeoFreedMB = +(freed / 1048576).toFixed(1);
     }
     status.textContent = "Babylon.js " + B.Engine.Version + " \xB7 Classic " + T("ready");
     api.ready = true;
+    setTimeout(() => {
+      try {
+        const caps = engine.getCaps(), bad = scene.textures.filter((t) => t.isReady && !t.isReady()).map((t) => (t.name || "?").slice(-60));
+        MPDiag.texReport = { total: scene.textures.length, notReady: bad.length, bad: bad.slice(0, 20), maxTex: caps.maxTextureSize, webgl2: engine.webGLVersion, gpu: engine.getGlInfo && engine.getGlInfo().renderer || "", dpr: window.devicePixelRatio, canvas: [canvas.width, canvas.height] };
+      } catch {
+      }
+    }, 8e3);
     resolveReady();
   } catch (error) {
     status.textContent = T("startError") + ": " + error.message;

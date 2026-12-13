@@ -1,4 +1,5 @@
 "use strict";
+console.info("hero fx", "m1207g");
 const BORED_BLINK_SEC = 0.34;
 const BORED_DOUBLE_GAP = 0.2;
 const BORED_BLINK_EVERY = [2, 1.6];
@@ -135,6 +136,8 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
   body.sheen.isEnabled = true;
   body.sheen.intensity = 0.22;
   body.sheen.color = new B.Color3(0.25, 0.55, 1);
+  window.MPHeroColor = { rgb: [0.25, 0.55, 1] };
+  window.dispatchEvent(new Event("mp-ballcolor"));
   body.environmentIntensity = 0.16;
   body.directIntensity = 1;
   try {
@@ -146,6 +149,7 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
   shell.material = body;
   const glass = window.createGlassBall && !/[?&]glass=0/.test(location.search) ? window.createGlassBall({ B, scene, shell, radius, env: body.reflectionTexture }) : null;
   if (glass) shell.material = glass.material;
+  const HALO_Z = 1.25, HALO_K = 1.12;
   const haloMat = soft("hero-halo-mat", "35,105,255", "glow");
   const halo = sprite("hero-halo", haloMat, 1);
   halo.billboardMode = B.Mesh.BILLBOARDMODE_NONE;
@@ -208,8 +212,24 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
   let flash = 0, wasFull = false;
   const TRAIL = 22, LINES = 9;
   const trailMat = soft("hero-trail-mat", "110,185,255", "glow");
-  const lineMat = soft("hero-line-mat", "190,225,255", "core");
-  const coreMat = soft("hero-trail-core", "225,242,255", "core");
+  const streakMat = (() => {
+    const W = 256, Hh = 32, tex = rawAlphaTex("hero-streak", W, Hh, "200,230,255", (x, y) => {
+      const u = (x + 0.5) / W, v = (y + 0.5) / Hh * 2 - 1;
+      const across = Math.max(0, Math.exp(-v * v * 5) - 67e-4) / 0.9933;
+      const along = Math.pow(Math.min(1, u / 0.9), 1.6) * (u > 0.8 ? Math.max(0, 1 - (u - 0.8) / 0.2) : 1);
+      return 0.8 * across * along;
+    });
+    const m = new B.StandardMaterial("hero-streak", scene);
+    m.disableLighting = true;
+    m.diffuseTexture = tex;
+    m.emissiveTexture = tex;
+    m.useAlphaFromDiffuseTexture = true;
+    m.specularColor = B.Color3.Black();
+    m.backFaceCulling = false;
+    return m;
+  })();
+  const lineMat = streakMat;
+  const coreMat = soft("hero-trail-core", "225,242,255", "glow");
   const trailMeshes = Array.from({ length: TRAIL }, (_, i) => {
     const m = sprite("hero-trail-" + i, i % 3 === 0 ? coreMat : trailMat, 2);
     m.setEnabled(false);
@@ -224,6 +244,8 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
   });
   const trailSamples = [];
   let dashFade = 0;
+  let heroDir = 1;
+  const dirOf = (st) => st && st.face < 0 ? -1 : 1;
   const dustMat = soft("hero-dust-mat", "235,228,205", "glow");
   const DUST_N = 36;
   const dust = Array.from({ length: DUST_N }, (_, i) => {
@@ -252,12 +274,41 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
     return t;
   };
   const rawSheet = (name, cells, rgb, alphaFn) => rawAlphaTex(name, FX_CELL * cells, FX_CELL, rgb, (x, y) => alphaFn(Math.floor(x / FX_CELL), (x % FX_CELL + 0.5) / FX_CELL, (y + 0.5) / FX_CELL), true);
-  const puffSheet = (name, cells, rgb) => rawSheet(name, cells, rgb, (i, u, v) => {
-    const stops = [[0, 0.95], [0.55, 0.5], [1, 0]];
-    let keep = 1;
-    for (const [x, y, r] of [[0.5, 0.5, 0.46], [0.36 + 0.06 * i, 0.55, 0.3], [0.64 - 0.05 * i, 0.44, 0.3]]) keep *= 1 - stopAlpha(stops, Math.hypot(u - x, v - y) / r);
-    return 1 - keep;
-  });
+  const puffSheet = (name, cells, rgb) => {
+    const c = rgb.split(",").map(Number), W = FX_CELL * cells, H = FX_CELL, d = new Uint8Array(W * H * 4);
+    const hash = (n) => {
+      const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    for (let i = 0; i < cells; i++) {
+      const blobs = [[0.5, 0.5, 0.34]];
+      for (let k = 0; k < 4; k++) {
+        const an = hash(i * 9 + k) * 6.283, rr = 0.12 + 0.12 * hash(i * 9 + k + 40);
+        blobs.push([0.5 + Math.cos(an) * rr, 0.5 + Math.sin(an) * rr, 0.2 + 0.1 * hash(i * 9 + k + 80)]);
+      }
+      for (let y = 0; y < H; y++) for (let x = 0; x < FX_CELL; x++) {
+        const u = (x + 0.5) / FX_CELL, v = (y + 0.5) / H;
+        let keep = 1, dens = 0;
+        for (const [bx, by, br] of blobs) {
+          const t2 = Math.hypot(u - bx, v - by) / br, a = t2 >= 1 ? 0 : Math.pow(1 - t2 * t2, 2) * 0.62;
+          keep *= 1 - a;
+          dens += a;
+        }
+        const al = 1 - keep, rc = Math.min(1, Math.hypot(u - 0.5, v - 0.5) / 0.42);
+        const lit = 1.12 - 0.34 * rc * rc - 0.1 * Math.min(1, dens * 0.5);
+        const o = (y * W + i * FX_CELL + x) * 4;
+        d[o] = Math.min(255, c[0] * lit);
+        d[o + 1] = Math.min(255, c[1] * lit);
+        d[o + 2] = Math.min(255, c[2] * (lit * 0.96 + 0.04));
+        d[o + 3] = Math.round(255 * Math.min(1, al * 1.15));
+      }
+    }
+    const t = new B.RawTexture(d, W, H, B.Constants.TEXTUREFORMAT_RGBA, scene, true, false, B.Texture.TRILINEAR_SAMPLINGMODE);
+    t.hasAlpha = true;
+    t.wrapU = t.wrapV = B.Texture.CLAMP_ADDRESSMODE;
+    t.name = name + "-tex";
+    return t;
+  };
   const leafColors = ["#6f8f33", "#9aa83a", "#c79a35", "#a8632a", "#7a8a2e", "#d6b44a"];
   const leafDraw = (c, i, S) => {
     const col = leafColors[i % leafColors.length];
@@ -326,6 +377,7 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
     c.rotate(i * 0.7);
     c.fillRect(-S * 0.32, -S * 0.08, S * 0.64, S * 0.16);
   };
+  const DUST_K = 1.7;
   const mkPS = (name, tex, cells, cap, o) => {
     const ps = new B.ParticleSystem("hero-fx-" + name, cap, scene);
     ps.particleTexture = tex;
@@ -361,13 +413,15 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
     ps.updateSpeed = 0.016;
     ps.disposeOnStop = false;
     if (o.grow) {
-      ps.addSizeGradient(0, 0.55);
-      ps.addSizeGradient(1, o.grow);
+      ps.addSizeGradient(0, o.size[0] * 0.55 * DUST_K, o.size[1] * 0.55 * DUST_K);
+      ps.addSizeGradient(1, o.size[0] * o.grow * DUST_K, o.size[1] * o.grow * DUST_K);
+      ps._grow = [o.size[0] * DUST_K, o.size[1] * DUST_K, 0.55, o.grow];
     }
     if (o.drag) {
       ps.addDragGradient(0, o.drag);
       ps.addDragGradient(1, o.drag);
     }
+    ps.userData = { size: [o.size[0], o.size[1]], gravity: o.gravity ?? 0 };
     ps.start();
     return ps;
   };
@@ -413,7 +467,7 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
     ps.maxEmitBox = new V(0, 0, 0);
     ps.updateSpeed = 0.016;
     ps.disposeOnStop = false;
-    const E = { dt: 0, T: 0, bx: 0, by: 0, vx: 0, cg: 0, soft: false, vis: 1, q: [], live: 0 }, R = radius, rnd = Math.random;
+    const E = { dt: 0, T: 0, bx: 0, by: 0, vx: 0, dir: 1, cg: 0, soft: false, vis: 1, q: [], live: 0 }, R = radius, rnd = Math.random;
     const init = (p, e) => {
       const m = E.q.length ? E.q.shift() : 0, a = rnd() * 6.283;
       e.live = true;
@@ -427,7 +481,7 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
         e.s = 0.11 + 0.08 * rnd();
         p.lifeTime = 1.6;
       } else if (m === 2 || m === 3) {
-        const back = E.vx >= 0 ? Math.PI : 0, aa = m === 3 ? back + (rnd() - 0.5) * 1.5 : a, sp = m === 3 ? 2.2 + 2.8 * rnd() : 1.3 + 1.4 * rnd();
+        const back = E.dir >= 0 ? Math.PI : 0, aa = m === 3 ? back + (rnd() - 0.5) * 1.5 : a, sp = m === 3 ? 2.2 + 2.8 * rnd() : 1.3 + 1.4 * rnd();
         e.x = E.bx + Math.cos(aa) * R * 1.06;
         e.y = E.by + Math.sin(aa) * R * 1.02;
         e.vx = Math.cos(aa) * sp + (m === 3 ? E.vx * 0.25 : 0);
@@ -435,7 +489,7 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
         e.s = 0.13 + 0.09 * rnd();
         p.lifeTime = 0.32 + 0.3 * rnd();
       } else {
-        const sp0 = Math.min(1, Math.abs(E.vx) / 8), back = E.vx >= 0 ? Math.PI : 0, aa = rnd() < 0.75 * sp0 ? back + (rnd() - 0.5) * 2.4 : a, rr = R * (1.1 + 0.22 * rnd()), tg = (rnd() < 0.5 ? -1 : 1) * (0.18 + 0.3 * rnd());
+        const sp0 = Math.min(1, Math.abs(E.vx) / 8), back = E.dir >= 0 ? Math.PI : 0, aa = rnd() < 0.75 * sp0 ? back + (rnd() - 0.5) * 2.4 : a, rr = R * (1.1 + 0.22 * rnd()), tg = (rnd() < 0.5 ? -1 : 1) * (0.18 + 0.3 * rnd());
         e.x = E.bx + Math.cos(aa) * rr;
         e.y = E.by + Math.sin(aa) * rr * 0.95;
         e.vx = -Math.sin(aa) * tg + E.vx * 0.3;
@@ -535,6 +589,11 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
     fxStats.emitted++;
     fxStats.byKind[kind] = (fxStats.byKind[kind] || 0) + 1;
     const cnt = (v, k) => take(key + ":" + k, v);
+    if ((key === "puff" || key === "dash") && kind !== "wood" && kind !== "gravel" && kind !== "snow" && kind !== "leaf") {
+      fxEmit("dustSoft", cnt(1.5 + 4 * power, "s"), x, y, vx * 0.7, Math.max(vy, 0) * 0.7, spread * 0.6);
+      fxEmit("clay", cnt(0.4 + 1.2 * power, "c"), x, y, vx * 0.7, Math.max(vy, 0) * 0.7, spread * 0.6);
+      return;
+    }
     if (key === "roll") {
       if (kind === "wood") {
         fxEmit("woodDust", cnt(0.1 + 0.5 * power, "d"), x, y, vx, vy * 0.5, spread);
@@ -573,12 +632,66 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
     if (hero.lowFx) return;
     surfaceBurst(groundAt(x), x, y, Math.min(1.5, 0.15 * n + (size - 0.15) * 2), vx, vy, 0.3 + Math.abs(vx) * 0.1, "puff");
   }
+  let frontKey = "", frontDz = 1.2;
+  function pickFrontDz() {
+    const cam = scene.activeCamera;
+    if (!cam) return frontDz;
+    const az = actor.getAbsolutePosition().z, ax = actor.position.x, gy = groundHeight(ax), key = az.toFixed(2);
+    if (key === frontKey) return frontDz;
+    const isHero = (m) => {
+      let q = m;
+      while (q) {
+        if (q === actor || /^hero|^actor/i.test(q.name || "")) return true;
+        q = q.parent;
+      }
+      return false;
+    };
+    const pred = (m) => {
+      if (!m.isEnabled() || !m.isVisible || m.visibility <= 0.01 || m.getTotalVertices() === 0 || isHero(m)) return false;
+      const bb = m.getBoundingInfo().boundingBox, mn = bb.minimumWorld, mx = bb.maximumWorld;
+      return mn.x - 0.5 <= ax && mx.x + 0.5 >= ax && mx.y >= gy - 0.6 && mn.y <= gy + 0.6 && !isHero(m);
+    };
+    const o = new V(ax, gy - 0.12, az), r2 = new B.Ray(o, new V(0, 0, -1), 4);
+    const hit = scene.pickWithRay(r2, pred);
+    let found = hit && hit.hit ? hit.distance : 0.3;
+    if (window.__dbgDust) console.info("dust edge", hit && hit.hit ? hit.pickedMesh.name : "none", found.toFixed(2));
+    frontKey = key;
+    frontDz = Math.min(3, found + 0.35);
+    if (!hero.frontLogged) {
+      hero.frontLogged = true;
+      console.info("hero fx dust plane", frontDz.toFixed(2), "z", az.toFixed(2));
+    }
+    return frontDz;
+  }
   function flushFx() {
+    const cam = scene.activeCamera, dzF = cam ? pickFrontDz() : 0;
     for (const [name, e] of Object.entries(fxPending)) {
       const ps = fxSys[name], s = name === "woodDust" || name === "chip" ? Math.min(e.spread, 0.14) : e.spread;
-      ps.emitter.set(e.x, e.y, FX_Z);
-      ps.direction1.set(e.vx - s, e.vy * 0.4, 0);
-      ps.direction2.set(e.vx + s, e.vy * 1.2 + 0.5, 0.25);
+      const az = actor.position.z, wz = ps.worldOffset ? ps.worldOffset.z : 0;
+      let t = 1, ex = e.x, ey = e.y, ez = az + FX_Z;
+      if (cam) {
+        const C2 = cam.position, cz = C2.z - wz;
+        ez = az - dzF;
+        t = Math.max(0.3, Math.min(1, (ez - cz) / (az - cz)));
+        ex = C2.x + (e.x - C2.x) * t;
+        ey = C2.y + (e.y - C2.y) * t;
+      }
+      const ud = ps.userData;
+      ps.minSize = ud.size[0] * t;
+      ps.maxSize = ud.size[1] * t;
+      ps.gravity.y = ud.gravity * t;
+      if (ps._grow) {
+        const g = ps.getSizeGradients(), z = ps._grow;
+        g[0].factor1 = z[0] * z[2] * t;
+        g[0].factor2 = z[1] * z[2] * t;
+        g[1].factor1 = z[0] * z[3] * t;
+        g[1].factor2 = z[1] * z[3] * t;
+      }
+      ps.minEmitBox.set(-0.08 * t, 0, -0.05);
+      ps.maxEmitBox.set(0.08 * t, 0.02 * t, 0.05);
+      ps.emitter.set(ex, ey, ez);
+      ps.direction1.set((e.vx - s) * t, e.vy * 0.15 * t, -0.08);
+      ps.direction2.set((e.vx + s) * t, (e.vy * 0.6 + 0.12) * t, 0.08);
       ps.minEmitPower = 0.6;
       ps.maxEmitPower = 1.5;
       ps.manualEmitCount = Math.min(Math.ceil(e.n), 40);
@@ -706,8 +819,8 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
       } else if (type === "dash") {
         spring.hv += 1.1;
         spring.sv -= 0.35;
-        const px = actor.position.x - 0.3;
-        surfaceBurst(groundAt(px), px, groundHeight(px) + 0.08, 0.6 + 0.6 * Math.min(1, power), -2.4 - 1.6 * Math.min(1, power), 0.9, 0.7, "dash");
+        const dr = side < 0 ? -1 : 1, px = actor.position.x - 0.3 * dr;
+        surfaceBurst(groundAt(px), px, groundHeight(px) + 0.08, 0.6 + 0.6 * Math.min(1, power), dr * (-2.4 - 1.6 * Math.min(1, power)), 0.9, 0.7, "dash");
       } else if (type === "djump") {
         spring.sv += 1.2;
         if (!hero.lowFx) {
@@ -779,6 +892,7 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
         this.sinkV += (-170 * (this.sink - depth) - 12 * this.sinkV) * dt;
         this.sink = Math.min(SINK_MAX * radius * 2, Math.max(0, this.sink + this.sinkV * dt));
       }
+      heroDir = dirOf(st);
       this._n = (this._n || 0) + 1;
       if (this._n % 3 === 0) {
         for (const s of trailSamples) s.age += 3 * dt;
@@ -787,12 +901,12 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
         if (trailSamples.length > TRAIL) trailSamples.shift();
       }
       if (st.dash > 0 && st.grounded && this._n % 8 === 0) {
-        puff(actor.position.x - 0.3, groundHeight(actor.position.x) + 0.08, -1.6, 0.8, 1, 0.22);
+        puff(actor.position.x - 0.3 * heroDir, groundHeight(actor.position.x) + 0.08, -1.6 * heroDir, 0.8, 1, 0.22);
         this.dustCount++;
       }
       if (st.charging && st.grounded && this._n % Math.max(5, Math.round(16 - 12 * st.charge)) === 0) {
         const side = this._n % 2 ? 1 : -1;
-        puff(actor.position.x + side * 0.28, groundHeight(actor.position.x) + 0.05, side * (0.8 + 1.6 * st.charge), 0.5 + 0.5 * st.charge, 1, 0.16);
+        puff(actor.position.x + side * 0.4, groundHeight(actor.position.x) + 0.05, side * (0.8 + 1.6 * st.charge), 0.5 + 0.5 * st.charge, 1, 0.16);
         this.dustCount++;
       }
       if (st.grounded && st.alive && !st.charging && st.dash <= 0) {
@@ -831,6 +945,7 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
       }
       for (const k of Object.keys(fxPending)) delete fxPending[k];
       for (const ps of Object.values(fxSys)) ps.reset();
+      frontKey = "";
       this.eyes = 0;
       this.zoom = 0;
       this.idle = 0;
@@ -890,7 +1005,15 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
       squash.scaling.set(sx * stretch * ps, sy * (1 - 0.5 * spring.h) * ps, sx * (1 - 0.3 * spring.h) * ps);
       const spinTarget = st.charging ? 5 + 30 * cg : 0;
       this.spin += (spinTarget - this.spin) * Math.min(1, rdt * (st.charging ? 4 : 3));
-      spin.rotation.z -= this.spin * rdt;
+      spin.rotation.z -= dirOf(st) * this.spin * rdt;
+      {
+        const R0 = radius || 0.34;
+        if (st.grounded || this._rollW === void 0) this._rollW = (st.vx || 0) / R0;
+        else this._rollW *= Math.exp(-0.25 * rdt);
+        if (!st.alive) this._rollW = 0;
+        spin.rotation.z -= this._rollW * rdt;
+        this.rollW = this._rollW;
+      }
       this.vibe += ((st.charging ? 1 : 0) - this.vibe) * Math.min(1, rdt * 8);
       const vib = 0.01 * this.vibe * (0.35 + cg);
       squash.position.set(Math.sin(T * 83) * vib, Math.sin(T * 97 + 1) * vib * 0.7 - this.sink, 0);
@@ -919,9 +1042,9 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
       const glow = 0.3 + 0.5 * cg + (st.dash > 0 ? 0.45 : 0) + 0.6 * flash;
       body.emissiveColor.set(0 + glow * 0.03, 0.05 + glow * 0.12, 0.26 + glow * 0.28);
       glass?.update(rdt, st, { flash, bored: this.bored, eyes: this.eyes, appear: ap });
-      halo.position.set(hp.x, hp.y, 0.25);
+      halo.position.set(hp.x, hp.y, HALO_Z);
       const hs = 1.4 + 0.4 * cg + (st.dash > 0 ? 0.3 : 0) + 0.5 * flash;
-      halo.scaling.set(hs, hs, 1);
+      halo.scaling.set(hs * HALO_K, hs * HALO_K, 1);
       {
         const want = !glass && this.magic !== false && st.alive && !faceRoot.isEnabled(), pul = 0.5 + 0.5 * Math.sin(T * 3.1) * Math.sin(T * 1.7 + 1);
         this._coreK = (this._coreK ?? 1) + ((want ? 1 : 0) - (this._coreK ?? 1)) * Math.min(1, rdt * (want ? 2.2 : 9));
@@ -947,6 +1070,7 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
         E.bx = ballX;
         E.by = ballY;
         E.vx = st.vx;
+        E.dir = Math.abs(st.vx) > 0.3 ? Math.sign(st.vx) : dirOf(st);
         E.cg = cg;
         E.soft = !!this.softFx;
         E.vis = Math.min(1, ap) * (st.alive ? 1 : 0);
@@ -980,7 +1104,7 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
         m.setEnabled(true);
         m.position.set(s.x, s.y, 0.12);
         m.scaling.setAll((0.18 + 0.4 * f) * (i % 3 === 0 ? 0.6 : 1));
-        m.visibility = Math.min(1, Math.max(0, f * 1.1)) * 0.8;
+        m.visibility = Math.min(1, Math.max(0, f * 1.1)) * (i % 3 === 0 ? 0.5 : 0.8);
       }
       dashFade += ((dashing && !this.lowFx && st.alive ? 1 : 0) - dashFade) * Math.min(1, rdt * (dashing ? 14 : 5));
       for (let i = 0; i < LINES; i++) {
@@ -989,11 +1113,14 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
           m.setEnabled(false);
           continue;
         }
-        const off = i * 0.37 % 1 - 0.5, len = 0.8 + 0.7 * (i * 0.53 % 1), dly = i % 3 * 0.12;
+        const rate = 1.6 + 0.9 * (i * 0.61 % 1), ph = T * rate + i * 0.37, cyc2 = Math.floor(ph), p = ph - cyc2;
+        const h1 = Math.sin((i + 1) * 12.9898 + cyc2 * 78.233) * 43758.5453, r1 = h1 - Math.floor(h1);
+        const h2 = Math.sin((i + 1) * 39.346 + cyc2 * 11.135) * 24634.6345, r2 = h2 - Math.floor(h2);
+        const len = 0.55 + 0.6 * r1, env = Math.sin(Math.PI * p);
         m.setEnabled(true);
-        m.position.set(hp.x - 0.38 - len * 0.5 - dly, hp.y + off * 0.7, 0.15 + i * 1e-3);
-        m.scaling.set(len * dashFade, 0.075, 1);
-        m.visibility = 0.95 * dashFade;
+        m.position.set(hp.x - heroDir * (0.34 + len * 0.5 + p * 0.7), hp.y + (r2 - 0.5) * 0.62, 0.15 + i * 1e-3);
+        m.scaling.set(heroDir * len * (0.7 + 0.3 * env), 0.11, 1);
+        m.visibility = env * env * dashFade;
       }
       for (const p of dust) {
         if (p.life <= 0) {

@@ -6,7 +6,7 @@
   let shMat = null, shBase = null;
   function lowNow() {
     const G = window.ClassicGame, q = G && G.getQuality && G.getQuality();
-    return !!(q && q.quality === "low") || /[?&]lowcow=1/.test(location.search);
+    return !!(q && q.quality === "low") || !!(window.MPDevice && window.MPDevice.phone) || /[?&]lowcow=1/.test(location.search);
   }
   function loadRig(cb) {
     if (A.rig) return cb();

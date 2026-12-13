@@ -9,6 +9,9 @@
     mood: "play",
     last: {},
     events: { jump: 0, land: 0, bounce: 0, wall: 0, dash: 0, charge: 0, smash: 0, detach: 0, checkpoint: 0, finish: 0, pop: 0, chargeFull: 0, bav: 0, step: 0, blink: 0, eyes: 0, ui_nav: 0, ui_ok: 0, ui_back: 0 },
+    diag() {
+      return ctx ? { st: ctx.state, ct: +ctx.currentTime.toFixed(1), lat: +(ctx.outputLatency || ctx.baseLatency || 0).toFixed(3) } : null;
+    },
     state() {
       return { surface: this.surface, rollLevel: +this.rollLevel.toFixed(3), ctx: ctx?.state || "none", events: { ...this.events }, last: { ...this.last }, music: musicInfo() };
     },

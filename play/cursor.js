@@ -21,7 +21,22 @@
   window.addEventListener("mp-settings", (e) => {
     if (e.detail && e.detail.cursorColor !== window.MPCursor.color) apply(e.detail.cursorColor);
   });
-  COLORS.forEach((c) => ["rest", "hover", "pressed"].forEach((s) => {
-    new Image().src = `${DIR}${c}_${s}.png${V}`;
-  }));
+  const warmed = /* @__PURE__ */ new Set();
+  const warm = (c) => {
+    if (!COLORS.includes(c)) return;
+    ["rest", "hover", "pressed", "locked"].forEach((st2) => ["", "@2x"].forEach((sx) => {
+      const u = `${DIR}${c}_${st2}${sx}.png${V}`;
+      if (warmed.has(u)) return;
+      warmed.add(u);
+      const im = new Image();
+      im.decoding = "async";
+      im.src = u;
+    }));
+  };
+  window.MPCursor.warm = warm;
+  warm(window.MPCursor.color);
+  window.addEventListener("mp-settings", (e) => {
+    if (e.detail && e.detail.cursorColor) warm(e.detail.cursorColor);
+  });
+  (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => COLORS.forEach(warm));
 })();

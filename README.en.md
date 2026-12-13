@@ -6,11 +6,12 @@
 
 ### **[▶ Play now](https://popovantondev.github.io/mission-praktikum/play/index.html)** · [Website](https://popovantondev.github.io/mission-praktikum/index-en.html) · [All applications](https://popovantondev.github.io/popovantondev/index-en.html)
 
-A small 3D browser game: a ball rolls through the Alps — jumps, a dash through log piles, cows and a sheep at the finish. No installation. **Desktop only for now**; phones and tablets will follow later.
+A small 3D browser game: a ball rolls through the Alps — jumps, a dash through log piles, cows and a sheep at the finish. No installation. Runs on **computers, phones and tablets** (touch controls, landscape).
 
-- **Controls:** `D`/`→` push · `S`/`↓` brake · `Space` jump (hold longer = higher) · `Shift` hold and release = dash · `Esc` pause · `F` fullscreen · `F3` FPS
+- **Controls:** `D`/`→` push · `S`/`↓` brake · `Space` jump (hold longer = higher) · `Shift` hold and release = dash (with `←` to the left) · `Esc` pause · `F` fullscreen · `F3` FPS
 - **Settings:** Graphics presets (Low…Ultra, Auto), sharpness, FPS limit, music and effects, “Reduce flashes”
-- **Requirements:** A current desktop browser with WebGL: Chrome, Edge or Safari
+- **Touch:** stick on the left, jump and dash buttons on the right
+- **Requirements:** A current browser with WebGL: Chrome, Edge or Safari
 - **Built with:** JavaScript, Babylon.js (WebGL), Web Audio — most sounds are synthesised live in the browser
 
 ## Layout

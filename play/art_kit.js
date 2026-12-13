@@ -2749,6 +2749,24 @@ window.buildArtKit = function({ B, scene, groundHeight, breakables, checkpoints,
     built.signs.push(buildSign(clearOfPaths(fx, signZ), signZ, { t: "Noch 100 m\nbis zur Zusage", ic: "letter" }, Math.round(fx)));
     seed = s0;
   }
+  if (built.signs.length) {
+    const s0 = seed, ex = clearOfPaths(169.6, signZ, 1.2), eg = groundHeight(ex), W = 1.7, wd = scl(PAL.woodDark, 0.95);
+    const pb = mb(), eb = mb(), ps = mb();
+    for (const sx of [-1, 0, 1]) {
+      const px = sx * W / 2;
+      pole(pb, [px, 0, 0], 0.95, 0.05, { color: wd });
+      roundedBox(pb, tfm([px, 0.97, 0]), [0.13, 0.06, 0.13], 0.025, { lite: true, grain: 0, color: wd });
+    }
+    for (const yy of [0.5, 0.78]) roundedBox(pb, tfm([0, yy, 0.03]), [W + 0.1, 0.09, 0.05], 0.025, { grain: 0, color: scl(PAL.woodDark, 1.08) });
+    roundedBox(eb, tfm([0.26, 0.74, -0.03], 0, 0, 0.32), [0.5, 0.33, 0.035], 0.03, { lite: true, grain: 0, color: [1.35, 1.2, 0.95] });
+    roundedBox(eb, tfm([0.28, 0.82, -0.055], 0, 0, 0.32), [0.4, 0.14, 0.02], 0.02, { lite: true, grain: 0, color: [1.2, 1.02, 0.74] });
+    stone(eb, tfm([0.29, 0.77, -0.07], 0, 0, 0.32), 0.055, 0.055, 0.02, { base: [0.72, 0.12, 0.1], light: [0.9, 0.3, 0.24], moss: 0, sub: 2 });
+    for (const [kx, ky] of [[-0.82, 0.3], [0.05, 0.06], [0.84, 0.04]]) stone(ps, tfm([kx, 0.02, 0.06 + ky * 0.1], 0, kx * 3, 0), 0.12, 0.08, 0.09);
+    reg(toMesh("chalet-kit-zusage-fence", pb, woodM, [ex, eg, signZ]));
+    reg(toMesh("chalet-kit-zusage-letter", eb, clothM, [ex, eg, signZ]));
+    reg(toMesh("chalet-kit-zusage-stones", ps, stoneM, [ex, eg, signZ]));
+    seed = s0;
+  }
   {
     const srcs = [0, 1, 2].map((v) => buildThistleSource(v)), srcsDeck = [0, 1, 2].map((v) => buildThistleSource(v, true)), trnd = /* @__PURE__ */ (() => {
       let q = 4242;

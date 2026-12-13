@@ -596,8 +596,12 @@
       const vb = VEG.newBuf();
       all.forEach(([x, z, s, pale, kind, sd]) => VEG.tree(vb, x, hillAt(x) - 0.04, z, s, kind, sd, 0, (hillAt(x + 0.3) - hillAt(x - 0.3)) / 0.6));
       VEG.build(B, scene, "pine-sec-", vb, 14);
+      const LOW_OLD = /[?&]lowtrees=old/.test(location.search), keepLow = (kind, sd) => sd < 2e4 || kind === 5 || kind === 7 || (Math.imul(sd, 2654435761) >>> 0) % 100 < 45;
       const lb = VEG.newBuf();
-      all.forEach(([x, z, s, pale, kind, sd]) => VEG.tree(lb, x, hillAt(x) - 0.04, z, s, kind, sd, 1, (hillAt(x + 0.3) - hillAt(x - 0.3)) / 0.6));
+      all.forEach(([x, z, s, pale, kind, sd]) => {
+        if (LOW_OLD) VEG.tree(lb, x, hillAt(x) - 0.04, z, s, kind, sd, 1, (hillAt(x + 0.3) - hillAt(x - 0.3)) / 0.6);
+        else if (keepLow(kind, sd)) VEG.tree(lb, x, hillAt(x) - 0.04, z, s, kind, sd, 0, (hillAt(x + 0.3) - hillAt(x - 0.3)) / 0.6);
+      });
       for (const m of VEG.build(B, scene, "pine-low-", lb, 14)) m.setEnabled(false);
     };
     if (!VEG) {
@@ -609,7 +613,7 @@
       Object.entries(sections).forEach(([k, b]) => toMesh("pine-sec-" + k, b, true));
     }
     window.alpsPines = { trees, hillAt };
-    const X0 = -21, X1 = 206, STEP = 0.5;
+    const LX = window.MPLevelExtent, X0 = LX ? LX.farLeft : -48, X1 = LX ? LX.farRight : 206, STEP = 0.5;
     const xsAll = [];
     for (let x = X0; x <= X1; x += STEP) xsAll.push(x);
     function ribbon(name, rowsFn, material, vertexColors) {
@@ -681,9 +685,10 @@
     };
     const HERD_ZONE = [59.3, 71.8, 15], inHerdZone = (x, z) => x > HERD_ZONE[0] && x < HERD_ZONE[1] && z < HERD_ZONE[2];
     const farSec = {}, farVb = VEG ? VEG.newBuf() : null;
+    const FAR_LOD = +((/[?&]farlod=(\d)/.exec(location.search) || [])[1] ?? 0);
     const farTree = (x, y, z, s, kind, tone, sd) => {
       if (nearFarHouse(x, z) || inHerdZone(x, z)) return;
-      if (farVb) VEG.tree(farVb, x, y, z, s, kind, sd, 2);
+      if (farVb) VEG.tree(farVb, x, y, z, s, kind, sd, FAR_LOD);
       else treeInto(farSec[Math.floor(x / 20)] || (farSec[Math.floor(x / 20)] = newBuf()), x, y, z, s, kind, tone, true);
     };
     for (let x = -18, i = 0; x < 175; x += 2.2 + rnd() * 1.8, i++) {
@@ -693,14 +698,23 @@
     {
       let q = 99173;
       const r = () => (q = q * 16807 % 2147483647) / 2147483647;
-      for (let x = 176, i = 0; x < 206; x += 2.2 + r() * 1.8, i++) {
+      for (let x = 176, i = 0; x < X1; x += 2.2 + r() * 1.8, i++) {
         const z = 11 + r() * 5, s = 0.8 + r() * 0.5;
         farTree(x, ridgeH(x, z) - 0.05, z, s, i % 4 === 1 ? 1 : i % 7 === 3 ? 2 : 0, i % 5 / 5, 9e4 + i * 104729);
       }
     }
+    {
+      let q = 55411;
+      const r = () => (q = q * 16807 % 2147483647) / 2147483647;
+      for (let x = -18 - 2.2, i = 0; x > X0 - 5; x -= 2.2 + r() * 1.8, i++) {
+        const z = 11 + r() * 5, s = 0.8 + r() * 0.5;
+        farTree(x, ridgeH(x, z) - 0.05, z, s, i % 4 === 1 ? 1 : i % 7 === 3 ? 2 : 0, i % 5 / 5, 8e4 + i * 104729);
+      }
+    }
     if (farVb) {
       const fg = [0.76, 0.85, 0.91];
-      for (let i = 0; i < farVb.col.length; i += 4) for (let c = 0; c < 3; c++) farVb.col[i + c] = farVb.col[i + c] * 0.78 + fg[c] * 0.22;
+      const kf = FAR_LOD < 2 ? 0.12 : 0.22;
+      for (let i = 0; i < farVb.col.length; i += 4) for (let c = 0; c < 3; c++) farVb.col[i + c] = farVb.col[i + c] * (1 - kf) + fg[c] * kf;
       VEG.build(B, scene, "far-pines-", farVb, 20);
     } else Object.entries(farSec).forEach(([k, b]) => toMesh("far-pines-" + k, b, true));
     const buildFarGrass = (farPaths) => {
@@ -748,35 +762,46 @@
         toMesh("far-house-paths", fp, false);
       }
       const sp4 = [[0.84, 1, 0.86], [0.92, 0.96, 1.08], [1.12, 1.03, 0.84], [0.8, 0.94, 0.8]];
-      for (let zr = 8.7; zr < 25; zr += 0.45 + (zr - 8.7) * 0.05) for (let x = -18 + fr() * 0.4; x < 206; ) {
-        const z = zr + (fr() - 0.5) * (0.6 + (zr - 8.7) * 0.05), dep = (z - 8) / 18, Wd = (0.5 + 0.45 * fr()) * (1 + dep * 0.8), xx = x + Wd / 2, n = 4 + (fr() * 3 | 0), H = (0.2 + 0.12 * fr()) * (1 + dep * 0.9) * (farLow.has(fpKey(x + Wd / 2, z)) ? 0.4 : 1);
-        const onFP = farCells.has(fpKey(xx, z));
-        if (onFP) {
-          fpDum.pos.length = fpDum.nor.length = fpDum.col.length = fpDum.idx.length = 0;
-        }
-        const bb = onFP ? fpDum : sec[Math.floor(xx / 20)] || (sec[Math.floor(xx / 20)] = newBuf()), tw = Wd / n, gk = 0.82 + 0.3 * fr(), tn = sp4[fr() * 4 | 0], base = bb.pos.length / 3;
-        const lo = [0.21 * gk * tn[0], 0.38 * gk * tn[1], 0.15 * gk * tn[2]], hi = [0.5 * gk * (1 - dep * 0.25) * tn[0], 0.64 * gk * (1 - dep * 0.2) * tn[1], 0.27 * gk * tn[2]];
-        const pc = (k, c0) => {
-          bb.nor.push(0, 1, 0);
-          bb.col.push(lo[0] + (hi[0] - lo[0]) * k, lo[1] + (hi[1] - lo[1]) * k, lo[2] + (hi[2] - lo[2]) * k, 1);
-        };
-        for (let i = 0; i <= n; i++) {
-          const px = x + i * tw;
-          bb.pos.push(px, ry(px, z) - 0.03, z);
-          pc(0);
-        }
-        for (let i = 0; i < n; i++) {
-          const c = x + (i + 0.5) * tw, w = tw / 2, th = H * (0.55 + 0.65 * fr()), lx = (fr() - 0.5) * w * 1.4, gy = ry(c, z) - 0.03;
-          for (const [f, ww, k] of [[0.55, 0.86, 0.5], [0.85, 0.5, 0.85]]) for (const sd of [-1, 1]) {
-            bb.pos.push(c + lx * f * f + sd * w * ww, gy + th * f, z + 0.3 * th * f);
-            pc(k);
+      const rowRun = (zr, xs, xe, fr2) => {
+        for (let x = xs; x < xe; ) {
+          const z = zr + (fr2() - 0.5) * (0.6 + (zr - 8.7) * 0.05), dep = (z - 8) / 18, Wd = (0.5 + 0.45 * fr2()) * (1 + dep * 0.8), xx = x + Wd / 2, n = 4 + (fr2() * 3 | 0), H = (0.2 + 0.12 * fr2()) * (1 + dep * 1.4) * (farLow.has(fpKey(x + Wd / 2, z)) ? 0.4 : 1);
+          const onFP = farCells.has(fpKey(xx, z));
+          if (onFP) {
+            fpDum.pos.length = fpDum.nor.length = fpDum.col.length = fpDum.idx.length = 0;
           }
-          bb.pos.push(c + lx, gy + th, z + 0.3 * th);
-          pc(1);
-          const b0 = base + i, b1 = base + i + 1, T = base + n + 1 + i * 5;
-          bb.idx.push(b0, b1, T + 1, b0, T + 1, T, T, T + 1, T + 3, T, T + 3, T + 2, T + 2, T + 3, T + 4);
+          const bb = onFP ? fpDum : sec[Math.floor(xx / 20)] || (sec[Math.floor(xx / 20)] = newBuf()), tw = Wd / n, gk = 0.82 + 0.3 * fr2(), tn = sp4[fr2() * 4 | 0], base = bb.pos.length / 3;
+          const lo = [0.21 * gk * tn[0], 0.38 * gk * tn[1], 0.15 * gk * tn[2]], hi = [0.5 * gk * (1 - dep * 0.25) * tn[0], 0.64 * gk * (1 - dep * 0.2) * tn[1], 0.27 * gk * tn[2]];
+          const pc = (k, c0) => {
+            bb.nor.push(0, 1, 0);
+            bb.col.push(lo[0] + (hi[0] - lo[0]) * k, lo[1] + (hi[1] - lo[1]) * k, lo[2] + (hi[2] - lo[2]) * k, 1);
+          };
+          for (let i = 0; i <= n; i++) {
+            const px = x + i * tw;
+            bb.pos.push(px, ry(px, z) - 0.03, z);
+            pc(0);
+          }
+          for (let i = 0; i < n; i++) {
+            const c = x + (i + 0.5) * tw, w = tw / 2, th = H * (0.55 + 0.65 * fr2()), lx = (fr2() - 0.5) * w * 1.4, gy = ry(c, z) - 0.03;
+            for (const [f, ww, k] of [[0.55, 0.86, 0.5], [0.85, 0.5, 0.85]]) for (const sd of [-1, 1]) {
+              bb.pos.push(c + lx * f * f + sd * w * ww, gy + th * f, z + 0.3 * th * f);
+              pc(k);
+            }
+            bb.pos.push(c + lx, gy + th, z + 0.3 * th);
+            pc(1);
+            const b0 = base + i, b1 = base + i + 1, T = base + n + 1 + i * 5;
+            bb.idx.push(b0, b1, T + 1, b0, T + 1, T, T, T + 1, T + 3, T, T + 3, T + 2, T + 2, T + 3, T + 4);
+          }
+          x += Wd * (0.75 + 0.3 * fr2());
         }
-        x += Wd * (0.75 + 0.3 * fr());
+      };
+      const mkq = (sd) => {
+        let q2 = sd;
+        return () => (q2 = q2 * 16807 % 2147483647) / 2147483647;
+      };
+      for (let zr = 8.7, ri = 0; zr < 25; zr += 0.32 + (zr - 8.7) * 0.025, ri++) {
+        rowRun(zr, -18 + fr() * 0.4, 206, fr);
+        rowRun(zr, 206, X1, mkq(70001 + ri * 977));
+        rowRun(zr, X0, -18, mkq(40009 + ri * 631));
       }
       Object.entries(sec).forEach(([k, b]) => {
         toMesh("far-grass-" + k, b, false);

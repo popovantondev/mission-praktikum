@@ -68,11 +68,39 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
     if (parent) m.parent = parent;
     return m;
   };
-  let seed = 16921;
-  function random() {
-    seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
-    return seed / 4294967296;
-  }
+  const XL = -8, X1o = span + 9;
+  let zone = 0;
+  const zs = (x0 = X0) => {
+    zone = x0 < XL ? 1 : x0 >= X1o ? 2 : 0;
+    return x0;
+  };
+  const zn = (x, d) => {
+    const nx = x + d;
+    if (zone === 1) {
+      if (nx >= XL) {
+        zone = 0;
+        return XL;
+      }
+      return nx;
+    }
+    if (zone === 0 && nx >= X1o) zone = 2;
+    if (zone === 2 && nx >= X1) zone = 0;
+    return nx;
+  };
+  const mkRng = (sm, sl, sr) => {
+    const st = [sm, sl, sr === void 0 ? (sl ^ 2654435769) >>> 0 : sr];
+    const f = () => {
+      const k = zone;
+      st[k] = Math.imul(st[k], 1664525) + 1013904223 >>> 0;
+      return st[k] / 4294967296;
+    };
+    f.get = () => st[0];
+    f.set = (v) => {
+      st[0] = v;
+    };
+    return f;
+  };
+  const random = mkRng(16921, 729683222);
   const ARC0 = -60, ARCS = 0.1, arcTab = [0];
   for (let x = ARC0; x < 260; x += ARCS) {
     const dy = groundHeight(x + ARCS) - groundHeight(x);
@@ -151,7 +179,7 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
     return t * t * (3 - 2 * t);
   };
   const width = (x) => 0.73 + 0.15 * Math.sin(x * 1.28) + 0.08 * Math.cos(x * 0.82);
-  const X0 = -8, X1 = span + 9;
+  const X0 = -48, X1 = Math.max(X1o, window.MPLevelExtent ? window.MPLevelExtent.nearRight : X1o);
   const earthC = hex("#dcc392"), gravelC = hex("#c4bba3"), boardBed = hex("#5c4a33"), dryC = hex("#e6cf9c");
   const boards = [[60, 72], [140, 152]];
   const LEAF = [156, 164], leafGround = hex("#a58e55");
@@ -287,8 +315,8 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
     }
     return slopeRows[slopeRows.length - 1][1];
   };
-  const slopePts = [-38, -28, -18];
-  for (let x = -8; x < 200; x += 0.25) slopePts.push(x);
+  const slopePts = [-78, -68, -58];
+  for (let x = -48; x < 200; x += 0.25) slopePts.push(x);
   slopePts.push(200, 212, 224);
   const skirtRow = [slopeKeys[0][0] + 0.25, 0.03, hex(slopeKeys[0][2]), 1];
   const slopeAll = [skirtRow, ...slopeRows];
@@ -383,8 +411,8 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
   }
   for (const n of ["meadow", "slope", "bank", "pasture", "far-ridge", "painted-track", "path-verge-front", "path-verge-back"]) softNormals(scene.getMeshByName(n));
   const litB = { pos: [], idx: [], col: [] }, flatB = { pos: [], idx: [], col: [], uv: [] }, flatL = { pos: [], idx: [], col: [], uv: [] }, shadeB = { pos: [], idx: [], col: [] };
-  let pickN = 0;
-  const pick = () => pickN++ & 1 ? flatL : flatB;
+  const pickN = [0, 0, 0];
+  const pick = () => pickN[zone]++ & 1 ? flatL : flatB;
   const litS = { pos: [], idx: [], col: [] }, litL = { pos: [], idx: [], col: [] }, litOf = (buf) => buf === flatB ? litS : buf === flatL ? litL : litB;
   const WU = 0.125, WV = 0.875;
   const tri = (b, p, c) => {
@@ -689,8 +717,8 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
     return { P, idx: Array.from(vd.indices, (i) => remap[i]) };
   }
   const FB = 0.3;
-  function protoBlob(sub, seed2, amp, squash) {
-    const { P, idx } = weldIco(sub), ph = [seed2 * 1.7, seed2 * 2.9, seed2 * 0.6, seed2 * 4.1];
+  function protoBlob(sub, seed, amp, squash) {
+    const { P, idx } = weldIco(sub), ph = [seed * 1.7, seed * 2.9, seed * 0.6, seed * 4.1];
     const V2 = P.map(([x, y, z]) => {
       const n = 1 + amp * 0.5 * (Math.sin(x * 2.1 + ph[0]) * Math.cos(y * 1.7 + ph[1]) + 0.6 * Math.sin(z * 3.1 + ph[2] + x * 1.3) + 0.4 * Math.sin((x + y + z) * 4.2 + ph[3]));
       let py = y * n * squash;
@@ -865,7 +893,7 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
     }
     window.artDecoVeg = { rocks: fr, bushes: placed, queued: vegQ.length };
   };
-  for (let x = X0; x < X1; x += 0.55 + random() * 0.9) {
+  for (let x = zs(); x < X1; x = zn(x, 0.55 + random() * 0.9)) {
     const board = isBoard(x) || isBoard(x + 0.5) || isBoard(x - 0.5);
     for (const sd of [-1, 1]) {
       if (random() < 0.55 && !board) {
@@ -1068,7 +1096,7 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
     }
     owOff = false;
   }
-  for (let x = X0; x < X1; x += 0.9 + random() * 1.4) {
+  for (let x = zs(); x < X1; x = zn(x, 0.9 + random() * 1.4)) {
     for (const sd of [-1, 1]) {
       if (random() < 0.5) {
         const front = sd < 0, s = (front ? 0.12 : 0.2) + random() * 0.1, z = sd * (width(x) + 0.35 + random() * 0.55), g = groundHeight(x);
@@ -1080,7 +1108,7 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
       }
     }
   }
-  for (let x = X0; x < X1; x += 1.6 + random() * 2.2) {
+  for (let x = zs(); x < X1; x = zn(x, 1.6 + random() * 2.2)) {
     for (const sd of [-1, 1]) {
       if (random() < 0.4) continue;
       const pet = petals[random() * petals.length | 0], n = 3 + (random() * 4 | 0);
@@ -1091,47 +1119,43 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
       }
     }
   }
-  for (let x = X0; x < X1; x += 0.16 + random() * 0.18) {
+  for (let x = zs(); x < X1; x = zn(x, 0.16 + random() * 0.18)) {
     for (const sd of [-1, 1]) if (random() < 0.5) {
       const fx = x, fz = sd * (width(fx) + 0.08 + random() * 0.75);
       if (isBoard(fx) && Math.abs(fz) < width(fx) + 0.32) continue;
       tuft(fx, groundHeight(fx), fz, 0.07 + random() * 0.1);
     }
   }
-  for (let x = X0; x < X1; x += 1.4 + random() * 1.8) {
+  for (let x = zs(); x < X1; x = zn(x, 1.4 + random() * 1.8)) {
     const z = -(2 + random() * 1.4), d = slopeD(x, z), y = groundHeight(x) - d;
     const rr = 0.3 + random() * 0.25, hf = (px, pz = z) => groundHeight(px) - slopeD(px, pz);
     if (random() < 0.5) rock(x, y, z, rr, 0.2 + random() * 0.15, 0.25 + random() * 0.05, stones[random() * 4 | 0], random() * 3, litB, 0.12, hf);
     else bush(x, y, z, 0.35, 0.22, 0.28, greens[random() * 4 | 0], random() * 3, litB, hf);
     softShadow(x + 0.1, z - 0.02, y + 0.02, 0.7, 0.5, 0.45, hf);
   }
-  for (let x = X0; x < X1; x += 0.7 + random() * 1) {
+  for (let x = zs(); x < X1; x = zn(x, 0.7 + random() * 1)) {
     const z = -(1.75 + random() * 2.2), d = slopeD(x, z), fx = x;
     if (random() < 0.5) flower(fx, groundHeight(fx) - d, z, 0.14 + random() * 0.14, petals[random() * petals.length | 0]);
     else tuft(fx, groundHeight(fx) - d, z, 0.12 + random() * 0.15);
   }
   {
-    let sd2 = 90210;
-    const rnd2 = () => {
-      sd2 = Math.imul(sd2, 1664525) + 1013904223 >>> 0;
-      return sd2 / 4294967296;
-    };
+    const rnd2 = mkRng(90210, 1013904242);
     const surf = (x, z) => groundHeight(x) - slopeD(x, z);
-    for (let x = X0; x < X1; x += 0.055 + rnd2() * 0.05) {
+    for (let x = zs(); x < X1; x = zn(x, 0.055 + rnd2() * 0.05)) {
       const z = edgeZ(x) + (rnd2() - 0.5) * 0.34;
       tuft(x, surf(x, z) - 0.01, z, 0.16 + rnd2() * 0.22);
     }
-    for (let x = X0; x < X1; x += 1.2 + rnd2() * 1.3) {
+    for (let x = zs(); x < X1; x = zn(x, 1.2 + rnd2() * 1.3)) {
       const z = edgeZ(x) - 0.08 - rnd2() * 0.25, s = 0.11 + rnd2() * 0.08, c = greens[rnd2() * 4 | 0];
       bush(x, surf(x, z), z, s * 1.8, s * 1.7 * (0.8 + rnd2() * 0.3), s * 1.4, c, rnd2() * 3, pick(), surf);
     }
-    for (let x = X0; x < X1; x += 0.2 + rnd2() * 0.3) {
+    for (let x = zs(); x < X1; x = zn(x, 0.2 + rnd2() * 0.3)) {
       for (const zr of [-(2.4 + rnd2() * 1)]) if (rnd2() < 0.7) {
         const z = zr, t0 = 0.2 + rnd2() * 0.22;
         tuft(x, surf(x, z) - 0.01, z, t0 * (1 + (-z - 2) * 0.12));
       }
     }
-    for (let x = X0; x < X1; x += 0.07 + rnd2() * 0.07) {
+    for (let x = zs(); x < X1; x = zn(x, 0.07 + rnd2() * 0.07)) {
       for (let q = 0; q < 2; q++) {
         const z = -(1.85 + rnd2() * 1.65), y0 = surf(x, z) - 0.01, cap = 0.2 + 0.17 * (-z - 1.85), t = rnd2(), hh = cap * (0.3 + 0.7 * rnd2());
         if (t < 0.56) tuft(x, y0, z, hh * (0.8 + 0.5 * rnd2()));
@@ -1149,17 +1173,13 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
       }
     }
     {
-      let s3 = 31337;
-      const r3 = () => {
-        s3 = Math.imul(s3, 1664525) + 1013904223 >>> 0;
-        return s3 / 4294967296;
-      };
+      const r3 = mkRng(31337, 528734635);
       const blade = (x, y, z, h, yaw, tone, buf) => {
         const cs = Math.cos(yaw), sn = Math.sin(yaw), w = 0.02 + 0.075 * h, lean = (r3() - 0.5) * h * 0.6;
         const g0 = greens[r3() * 4 | 0], lo = g0.map((v) => v * 0.62 * tone), hi = greens[2].map((v) => Math.min(1, v * 1.12 * tone));
         softBlade(buf, x, y, z, h, w * 0.8, yaw, lean / Math.max(0.05, h), lo, hi);
       };
-      for (let x = X0; x < X1; x += 0.07 + r3() * 0.07) {
+      for (let x = zs(); x < X1; x = zn(x, 0.07 + r3() * 0.07)) {
         for (let q = 0; q < 1; q++) {
           const z = -(1.8 + Math.pow(r3(), 1.3) * 1.7), cx = x + (r3() - 0.5) * 0.05, y0 = surf(cx, z) - 6e-3, hh = (0.1 + r3() * 0.17) * (1 + (-z - 1.8) * 0.3), tone = 0.9 + r3() * 0.4, buf = pick(), a0 = r3() * 3.14;
           for (let k = 0; k < 3; k++) blade(cx + (k - 1.5) * 0.02 * (r3() + 0.4), y0, z + (r3() - 0.5) * 0.04, hh * (0.6 + r3() * 0.7), a0 + k * 0.8 + r3() * 0.5, tone, buf);
@@ -1176,7 +1196,7 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
           for (let i = 0; i < n; i++) tri(buf, [[lx, cy, lz], P[i], P[(i + 1) % n]], [[...c0, 1], [...c1, 1], [...c1, 1]]);
         }
       };
-      for (let x = X0; x < X1; x += 0.7 + r3() * 1.3) {
+      for (let x = zs(); x < X1; x = zn(x, 0.7 + r3() * 1.3)) {
         const cz = -(1.9 + r3() * 2.6), cx = x, nl = 5 + (r3() * 4 | 0), rr = 0.22 + r3() * 0.16;
         for (let k = 0; k < nl; k++) {
           const a = r3() * 6.28, d = Math.sqrt(r3()) * rr, lx = cx + Math.cos(a) * d * 1.6, lz = cz + Math.sin(a) * d, lr = 0.05 + r3() * 0.04, sh = 0.85 + r3() * 0.3;
@@ -1188,7 +1208,7 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
           flower(bx, surf(bx, bz), bz, 0.04 + r3() * 0.05, pet, pick(), 0.55 + r3() * 0.2);
         }
       }
-      for (let x = X0; x < X1; x += 0.8 + r3() * 2.6) for (const sd of [-1, 1]) {
+      for (let x = zs(); x < X1; x = zn(x, 0.8 + r3() * 2.6)) for (const sd of [-1, 1]) {
         if (r3() < 0.25) continue;
         const nt = 3 + (r3() * 5 | 0);
         for (let k = 0; k < nt; k++) {
@@ -1201,7 +1221,7 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
           if (!isBoard(tx) && Math.abs(tz) > 0.3) rock(tx, groundHeight(tx) + 4e-3, tz, s2 * 1.5, s2 * 0.9, s2 * 1.2, stones[r3() * 4 | 0], r3() * 3, pick());
         }
       }
-      for (let x = X0; x < X1; x += 0.07 + r3() * 0.13) {
+      for (let x = zs(); x < X1; x = zn(x, 0.07 + r3() * 0.13)) {
         if (r3() < 0.3) continue;
         const tz = width(x) * (1.3 + r3() * 0.5) + edgeNoise(x, 5), g = groundHeight(x);
         if (isBoard(x)) continue;
@@ -1222,7 +1242,7 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
           shadeB.idx.push(a0, b0, a1, a1, b0, b1);
         }
       };
-      for (let x = X0; x < X1; x += 0.9 + r3() * 1.5) {
+      for (let x = zs(); x < X1; x = zn(x, 0.9 + r3() * 1.5)) {
         const z = -(1.9 + r3() * 1.5), big = 0.9 + r3() * 1.6;
         if (r3() < 0.55) wash(x, z, big, big * 0.32, [0.68, 0.82, 0.3], 0.28 + r3() * 0.14);
         else wash(x, z, big, big * 0.34, [0.1, 0.24, 0.06], 0.2 + r3() * 0.12);
@@ -1230,8 +1250,8 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
     }
     const hill = window.alpsPines ? window.alpsPines.hillAt : ((x) => groundHeight(x) + 0.12 + 0.12 * Math.sin(x * 0.31));
     const pastY = (x, z) => z < 3.7 ? groundHeight(x) - 0.02 + (hill(x) - groundHeight(x) + 0.02) * Math.max(0, (z - 2) / 1.7) : hill(x);
-    const XR = Math.min(X1, 172);
-    for (let x = X0; x < XR; x += 0.3 + rnd2() * 0.3) {
+    const XR = Math.min(X1o, 172);
+    for (let x = zs(); x < XR; x = zn(x, 0.3 + rnd2() * 0.3)) {
       for (let q = 0; q < 2; q++) {
         const z = 2.5 + rnd2() * 5.8, y0 = pastY(x, z) - 0.02, t = rnd2();
         if (t < 0.6) tuft(x, y0, z, 0.22 + rnd2() * 0.3);
@@ -1242,21 +1262,17 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
         }
       }
     }
-    for (let x = X0; x < XR; x += 0.17 + rnd2() * 0.18) {
+    for (let x = zs(); x < XR; x = zn(x, 0.17 + rnd2() * 0.18)) {
       const z = 8.1 + rnd2() * 0.7, y0 = pastY(x, Math.min(z, 8.5)) - 0.04;
       tuft(x, y0, z, 0.4 + rnd2() * 0.35);
     }
-    for (let x = X0; x < XR; x += 1.6 + rnd2() * 1.6) {
+    for (let x = zs(); x < XR; x = zn(x, 1.6 + rnd2() * 1.6)) {
       const s2 = 0.28 + rnd2() * 0.22;
       bush(x, pastY(x, 8.4) - 0.04, 8.4 + rnd2() * 0.3, s2 * 1.8, s2 * 1.3, s2 * 1.5, greens[rnd2() * 4 | 0], rnd2() * 3, pick());
     }
     {
-      let s8 = 51197;
-      const r8 = () => {
-        s8 = Math.imul(s8, 1664525) + 1013904223 >>> 0;
-        return s8 / 4294967296;
-      };
-      for (let x = XR; x < X1; x += 0.3 + r8() * 0.3) for (let q = 0; q < 2; q++) {
+      const r8 = mkRng(51197, 1779033703, 3144134277);
+      for (let x = zs(XR); x < X1; x = zn(x, 0.3 + r8() * 0.3)) for (let q = 0; q < 2; q++) {
         const z = 2.5 + r8() * 5.8, y0 = pastY(x, z) - 0.02, t = r8();
         if (t < 0.6) tuft(x, y0, z, 0.22 + r8() * 0.3);
         else if (t < 0.9) flower(x, y0, z, 0.2 + r8() * 0.2, petals[r8() * petals.length | 0]);
@@ -1268,34 +1284,35 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
           rock(x, y0, z, s2 * 1.5, s2 * 0.9, s2 * 1.2, stones[r8() * 5 | 0], r8() * 3);
         }
       }
-      for (let x = XR; x < X1; x += 0.17 + r8() * 0.18) {
+      for (let x = zs(XR); x < X1; x = zn(x, 0.17 + r8() * 0.18)) {
         const z = 8.1 + r8() * 0.7;
         tuft(x, pastY(x, Math.min(z, 8.5)) - 0.04, z, 0.4 + r8() * 0.35);
       }
-      for (let x = XR; x < X1; x += 1.6 + r8() * 1.6) {
+      for (let x = zs(XR); x < X1; x = zn(x, 1.6 + r8() * 1.6)) {
         const s2 = 0.28 + r8() * 0.22;
         bush(x, pastY(x, 8.4) - 0.04, 8.4 + r8() * 0.3, s2 * 1.8, s2 * 1.3, s2 * 1.5, greens[r8() * 4 | 0], r8() * 3);
       }
     }
     {
-      let s5 = 20931;
-      const r5 = () => {
-        s5 = Math.imul(s5, 1664525) + 1013904223 >>> 0;
-        return s5 / 4294967296;
-      };
-      let pgN = 0;
-      const pickG = () => pgN++ & 3 ? flatB : flatL;
+      const r5 = mkRng(20931, 1541459225);
+      const pgNs = [0, 0, 0];
+      const pickG = () => pgNs[zone]++ & 3 ? flatB : flatL;
       const spAt = (x, z) => {
         const n = 0.5 + 0.28 * Math.sin(x * 0.53 + z * 1.7) + 0.22 * Math.sin(x * 1.31 - z * 0.9 + 2) * Math.cos(x * 0.29 + 1);
         return Math.max(0, Math.min(4, n * 5 | 0));
       };
       const fRows = (z0, z1, dzs, H0, H1, wd0, wd1, hf, x0 = X0, x1 = X1, tw = 0.075) => {
-        for (let zr = z0; zr > z1; zr -= dzs * (0.8 + 0.4 * r5())) {
+        for (let zr = z0; zr > z1; zr -= (zone = 0, dzs * (0.8 + 0.4 * r5()))) {
           const f = (z0 - zr) / (z0 - z1);
-          for (let x = x0 + r5() * 0.3; x < x1; ) {
+          for (let x = zs(x0) + r5() * 0.3; x < x1; ) {
             const Wd = wd0 + (wd1 - wd0) * f * r5() + 0.12 * r5(), z = zr + (r5() - 0.5) * dzs * 1.6, cx = x + Wd / 2;
             if (Math.abs(z) > width(cx) + 0.07 && !(isBoard(cx) && Math.abs(z) < width(cx) + 0.45)) fringe(pickG(), cx, z, Wd, (H0 + (H1 - H0) * f) * (0.8 + 0.4 * r5()), Math.max(3, Math.round(Wd / (tw * (1 + f * 0.4)))), spAt(cx, z), r5, hf);
             x += Wd * (0.7 + 0.25 * r5());
+            if (zone === 1 && x >= XL) {
+              zone = 0;
+              x = XL + r5() * 0.3;
+            } else if (zone === 0 && x >= X1o && x1 > X1o) zone = 2;
+            if (zone === 2 && x >= x1) zone = 0;
           }
         }
       };
@@ -1303,7 +1320,7 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
       fRows(-1.62, -3.55, 0.105, 0.09, 0.32, 0.22, 0.5, (px, pz) => surf(px, Math.min(pz, edgeZ(px) - 0.01)));
       fRows(2.5, 0.95, 0.2, 0.1, 0.06, 0.3, 0.3, (px, pz) => pastY(px, Math.max(pz, width(px) * 1.3)) + 4e-3);
       fRows(8.45, 2.5, 0.3, 0.3, 0.16, 0.6, 0.35, (px, pz) => pastY(px, Math.min(pz, 8.5)) - 5e-3, X0, XR, 0.11);
-      for (let x = X0; x < X1; x += 0.04 + r5() * 0.04) {
+      for (let x = zs(); x < X1; x = zn(x, 0.04 + r5() * 0.04)) {
         for (let q = 0; q < 4; q++) {
           const ez = edgeZ(x), dz = 0.02 + Math.pow(r5(), 0.75) * 1.9, z = ez - dz, y0 = surf(x, z) - 8e-3, t = r5();
           const cap = Math.min(0.62, 0.24 + 0.24 * dz);
@@ -1312,14 +1329,14 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
           else rosette(pickG(), x, y0 + 4e-3, z, 0.07 + 0.06 * r5(), r5);
         }
       }
-      for (let x = X0; x < X1; x += 0.06 + r5() * 0.05) {
+      for (let x = zs(); x < X1; x = zn(x, 0.06 + r5() * 0.05)) {
         const z0 = -width(x) * 1.16, ez = edgeZ(x);
         if (ez > z0 - 0.05) continue;
         const z = z0 - r5() * (z0 - ez), y0 = groundHeight(x) - 0.01;
         if (isBoard(x) || isBoard(x + 0.3) || isBoard(x - 0.3)) continue;
         clump(pickG(), x, y0, z, 0.09 + 0.1 * r5(), spAt(x, z), 3 + (r5() * 2 | 0), r5, 1.1);
       }
-      for (let x = X0; x < X1; x += 0.07 + r5() * 0.06) {
+      for (let x = zs(); x < X1; x = zn(x, 0.07 + r5() * 0.06)) {
         for (let q = 0; q < 3; q++) {
           const z = width(x) * 1.3 + 0.1 + r5() * (2.55 - width(x) * 1.3), y0 = pastY(x, z) - 0.012, t = r5();
           if (isBoard(x) && z < width(x) + 0.4) continue;
@@ -1327,7 +1344,7 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
           else rosette(pickG(), x, y0 + 4e-3, z, 0.08 + 0.05 * r5(), r5);
         }
       }
-      for (let x = X0; x < XR; x += 0.07 + r5() * 0.06) {
+      for (let x = zs(); x < XR; x = zn(x, 0.07 + r5() * 0.06)) {
         for (let q = 0; q < 4; q++) {
           const z = 2.5 + r5() * 6, y0 = pastY(x, Math.min(z, 8.5)) - 0.02, t = r5(), d = (z - 2.5) / 6;
           if (t < 0.9) clump(pickG(), x, y0, z, (0.24 + 0.2 * r5()) * (1 + 0.3 * d), spAt(x, z), 3 + (r5() * 2 | 0), r5, 1.6 + 0.6 * d);
@@ -1335,25 +1352,25 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
         }
       }
       fRows(8.45, 2.5, 0.3, 0.3, 0.16, 0.6, 0.35, (px, pz) => pastY(px, Math.min(pz, 8.5)) - 5e-3, XR, X1, 0.11);
-      for (let x = XR; x < X1; x += 0.07 + r5() * 0.06) for (let q = 0; q < 4; q++) {
+      for (let x = zs(XR); x < X1; x = zn(x, 0.07 + r5() * 0.06)) for (let q = 0; q < 4; q++) {
         const z = 2.5 + r5() * 6, y0 = pastY(x, Math.min(z, 8.5)) - 0.02, t = r5(), d = (z - 2.5) / 6;
         if (t < 0.9) clump(pickG(), x, y0, z, (0.24 + 0.2 * r5()) * (1 + 0.3 * d), spAt(x, z), 3 + (r5() * 2 | 0), r5, 1.6 + 0.6 * d);
         else panicle(pickG(), x, y0, z, 0.4 + 0.2 * r5(), r5);
       }
-      const XF = span - 22, XE = X1, pickG8 = () => pgN++ & 7 ? flatB : flatL;
+      const XF = span - 22, XE = X1, pickG8 = () => pgNs[zone]++ & 7 ? flatB : flatL;
       fRows(-0.95, -1.62, 0.12, 0.08, 0.12, 0.22, 0.3, (px, pz) => groundHeight(px) + 2e-3, XF, XE);
       fRows(-1.62, -3.55, 0.105, 0.09, 0.32, 0.22, 0.5, (px, pz) => surf(px, Math.min(pz, edgeZ(px) - 0.01)), XF, XE);
-      for (let x = XF; x < XE; x += 0.04 + r5() * 0.04) for (let q = 0; q < 4; q++) {
+      for (let x = zs(XF); x < XE; x = zn(x, 0.04 + r5() * 0.04)) for (let q = 0; q < 4; q++) {
         const ez = edgeZ(x), dz = 0.02 + Math.pow(r5(), 0.75) * 1.9, z = ez - dz, y0 = surf(x, z) - 8e-3, t = r5(), cap = Math.min(0.62, 0.24 + 0.24 * dz);
         if (t < 0.8 || dz < 0.25) clump(pickG8(), x, y0, z, cap * (0.55 + 0.45 * r5()), spAt(x, z), 3 + (r5() * (3 + dz * 1.6) | 0), r5, 1.2 + 0.45 * dz);
         else if (t < 0.9) panicle(pickG8(), x, y0, z, cap * (1 + 0.35 * r5()), r5);
         else rosette(pickG8(), x, y0 + 4e-3, z, 0.07 + 0.06 * r5(), r5);
       }
-      for (let x = XF; x < XE; x += 0.03 + r5() * 0.03) {
+      for (let x = zs(XF); x < XE; x = zn(x, 0.03 + r5() * 0.03)) {
         const z = -width(x) * 1.12 - r5() * Math.max(0, -width(x) * 1.12 - edgeZ(x)), y0 = groundHeight(x) - 0.01;
         clump(pickG8(), x, y0, z, 0.14 + 0.16 * r5(), spAt(x, z), 3 + (r5() * 3 | 0), r5, 1.2);
       }
-      for (let x = XF + 0.5; x < XE; x += 1.6 + r5() * 2.2) {
+      for (let x = zs(XF + 0.5); x < XE; x = zn(x, 1.6 + r5() * 2.2)) {
         const z = -(2 + r5() * 1.4), y = surf(x, z), sz = 0.12 + 0.12 * r5();
         if (r5() < 0.55) bush(x, y, z, sz * 1.8, sz * 1.2, sz * 1.5, greens[r5() * 4 | 0], r5() * 3, pickG8() === flatB ? flatB : flatL, surf);
         else {
@@ -1522,14 +1539,13 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
     return { c: mk("tex/Planks012_1K-JPG_Color.jpg"), n: mk("tex/Planks012_1K-JPG_NormalGL.jpg"), scale: 1 / 2.7, bump: 0.9, tint: "0.94, 0.86, 0.76" };
   })() : null;
   if (window.MPSurface) window.MPSurface.attach(B, litMat, { deck: deckTex, scale: [2.2, 1.5, 3.2, 2.2], bump: [1.1, 1, 0.85, 1], color: [0.6, 0.78, 0.5, 0.5] });
-  function buildLit(nm, src, size, cull) {
+  function buildLit(nm, src, size, cull, plainKey = null) {
     const groups = /* @__PURE__ */ new Map();
     for (let t = 0; t < src.idx.length; t += 3) {
       const k = Math.floor(src.pos[src.idx[t] * 3] / size);
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(src.idx[t], src.idx[t + 1], src.idx[t + 2]);
     }
-    let first = true;
     for (const [k, tris] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
       const map = /* @__PURE__ */ new Map(), pos = [], col = [], idx = [];
       for (const vi of tris) {
@@ -1542,17 +1558,16 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
         }
         idx.push(ni);
       }
-      const m = build(first && !cull ? nm : nm + "." + k, { pos, idx, col }, litMat, { normals: true });
+      const m = build(k === plainKey ? nm : nm + "." + k, { pos, idx, col }, litMat, { normals: true });
       if (cull) {
         m.alwaysSelectAsActiveMesh = false;
         m.doNotSyncBoundingInfo = false;
         m.refreshBoundingInfo();
         m.doNotSyncBoundingInfo = true;
       }
-      first = false;
     }
   }
-  buildLit("path-decor", litB, 10, false);
+  buildLit("path-decor", litB, 10, true, -1);
   buildLit("alpine-flowers-lit", litS, 12, true);
   buildLit("alpine-lite-lit", litL, 12, true);
   if (VEG) vegPlant();
@@ -1818,7 +1833,7 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
       }
       wbl(buf, from, 0.28);
     };
-    const seed0 = seed;
+    const seed0 = random.get();
     let fq = 20261201;
     const fr = () => {
       fq = Math.imul(fq, 1664525) + 1013904223 >>> 0;
@@ -1912,7 +1927,7 @@ window.decorateCourse = function({ B, scene, groundHeight, shell, actor, breakab
       }
       groups.push({ x, z, kind: KINDS[k], H, top: y + H, meshes: mm });
     }
-    seed = seed0;
+    random.set(seed0);
     window.artForeground = groups.map((g) => ({ x: +g.x.toFixed(2), z: +g.z.toFixed(2), kind: g.kind, h: +g.H.toFixed(2), top: +g.top.toFixed(3), meshes: g.meshes.map((m) => m.name) }));
     scene.onBeforeRenderObservable.add(() => {
       const cam = scene.activeCamera;

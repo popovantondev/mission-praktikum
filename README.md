@@ -6,11 +6,12 @@
 
 ### **[▶ Jetzt spielen](https://popovantondev.github.io/mission-praktikum/play/index.html)** · [Webseite](https://popovantondev.github.io/mission-praktikum/index.html) · [Alle Anwendungen](https://popovantondev.github.io/popovantondev/index.html)
 
-Ein kleines 3D-Spiel im Browser: Eine Kugel rollt durch die Alpen – Sprünge, Sprint durch Holzstapel, Kühe und ein Schaf am Ziel. Ohne Installation. **Vorerst nur am Computer**; Handys und Tablets folgen später.
+Ein kleines 3D-Spiel im Browser: Eine Kugel rollt durch die Alpen – Sprünge, Sprint durch Holzstapel, Kühe und ein Schaf am Ziel. Ohne Installation. Läuft am **Computer, auf Handys und Tablets** (Touch-Steuerung im Querformat).
 
-- **Steuerung:** `D`/`→` schubsen · `S`/`↓` bremsen · `Leertaste` springen (länger halten = höher) · `Shift` halten und loslassen = Sprint · `Esc` Pause · `F` Vollbild · `F3` FPS
+- **Steuerung:** `D`/`→` schubsen · `S`/`↓` bremsen · `Leertaste` springen (länger halten = höher) · `Shift` halten und loslassen = Sprint (mit `←` nach links) · `Esc` Pause · `F` Vollbild · `F3` FPS
 - **Einstellungen:** Grafikstufen (Niedrig…Ultra, Auto), Schärfe, FPS-Limit, Musik und Effekte, „Blitze reduzieren“
-- **Voraussetzungen:** Aktueller Desktop-Browser mit WebGL: Chrome, Edge oder Safari
+- **Touch:** Stick links, Sprung- und Sprint-Taste rechts
+- **Voraussetzungen:** Aktueller Browser mit WebGL: Chrome, Edge oder Safari
 - **Technik:** JavaScript, Babylon.js (WebGL), Web Audio — die meisten Klänge entstehen live im Browser
 
 ## Aufbau

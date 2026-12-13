@@ -44,11 +44,17 @@ void main() {
   float core = exp(-dmin * dmin / (coreR * coreR));
   float halo = exp(-dmin * dmin / (coreR * coreR * 5.0));
   vec3 inner = coreCol * (core * coreI + halo * coreI * 0.22) + vec3(0.55, 0.75, 1.0) * pow(core, 6.0) * coreI * 0.35;   // \u0431\u0435\u043B\u0451\u0441\u043E\u0435 \u2014 \u0442\u043E\u043B\u044C\u043A\u043E \u043A\u0440\u043E\u0448\u0435\u0447\u043D\u0430\u044F \u0441\u0435\u0440\u0434\u0446\u0435\u0432\u0438\u043D\u0430
+  float mk = 0.0;
   {
     vec3 Ro = (invRot * vec4(R, 0.0)).xyz, Po = normalize(vON);
     float vs = 0.0;
     for (int i = 1; i <= 3; i++) { float s = L * (float(i) / 4.0); vec3 q = Po + Ro * s; vs += veins(q * 1.0, veinT) * (1.0 - 0.6 * length(q)); }
     inner += veinCol * vs * veinI;
+    float eqA = exp(-pow(Po.y / 0.10, 2.0)), eqB = exp(-pow((Po.x * 0.8 + Po.z * 0.6) / 0.075, 2.0));
+    float s1 = exp(-pow(length(Po - normalize(vec3(0.62, 0.5, -0.6))) / 0.26, 2.0)), s2 = exp(-pow(length(Po - normalize(vec3(-0.55, -0.45, -0.7))) / 0.24, 2.0)), s3 = exp(-pow(length(Po - normalize(vec3(0.05, -0.85, -0.5))) / 0.2, 2.0));
+    mk = max(max(eqA * 0.55, eqB * 0.45), max(s1, max(s2 * 0.9, s3 * 0.8)));
+    inner += veinCol * mk * veinI * 0.55;
+    mk *= smoothstep(0.0, 0.25, NdV);   // \u0443 \u0441\u0430\u043C\u043E\u0433\u043E \u043A\u0440\u0430\u044F \u043D\u0435 \u0440\u0438\u0441\u0443\u0435\u043C (\u0442\u0430\u043C \u0424\u0440\u0435\u043D\u0435\u043B\u044C)
   }
   vec3 col = behind * trans * 0.32 + inner * (0.3 + 0.7 * trans.b);
   float ndl = dot(N, -sunDir);
@@ -58,6 +64,7 @@ void main() {
   vec3 refl = toLin(textureCube(envTex, reflect(-Vd, N)).rgb);
   col = mix(col, refl * envI, clamp(F * 0.9, 0.0, 1.0));
   col += rimCol * rimI * pow(1.0 - NdV, 2.6);
+  col += vec3(0.5, 0.8, 1.0) * mk * (0.22 + 0.14 * veinI);   // 07.12: \u0440\u0438\u0441\u0443\u043D\u043E\u043A \u043D\u0430 \u043F\u043E\u0432\u0435\u0440\u0445\u043D\u043E\u0441\u0442\u0438 \u0432\u0438\u0434\u0435\u043D \u044F\u0432\u043D\u043E \u2014 \u0432\u0440\u0430\u0449\u0435\u043D\u0438\u0435 \u043F\u0440\u0438 \u043A\u0430\u0447\u0435\u043D\u0438\u0438 \u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044F
   vec3 Nv = normalize((view * vec4(N, 0.0)).xyz);
   vec3 Hk = normalize(normalize(vec3(-0.55, 0.62, -0.75)) + vec3(0.0, 0.0, -1.0));
   float nh = clamp(dot(Nv, Hk), 0.0, 1.0);
