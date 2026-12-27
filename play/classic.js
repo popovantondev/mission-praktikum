@@ -1640,7 +1640,7 @@
     };
     api.PRESETS = PRESETS;
     api.SHARP = SHARP;
-    const BENCH_KEY = "mp_gfx_bench_v1";
+    const BENCH_KEY = window.MPMult ? "mp_gfx_bench_mult_v1" : "mp_gfx_bench_v1";
     let benchCache = benchRead();
     const gpuCap = (name) => /swiftshader|llvmpipe|software|microsoft basic/i.test(name) ? "low" : /intel.*(hd graphics( [2-6]\d{2,3})?|gma)|mali-[4t]|adreno.*\b[2-5]\d\d\b|powervr|videocore/i.test(name) && !/iris|arc|uhd graphics 7/i.test(name) ? "medium" : "high";
     const RANK = { low: 0, medium: 1, high: 2 };

@@ -695,7 +695,7 @@ body.reduce-flash * {
   position: fixed;
   inset: -24px;
   z-index: -2;
-  background: url(assets/menu-bg-blur.jpg) center 40% / cover no-repeat;
+  background: url(assets/menu-bg-neu-blur.jpg) center 40% / cover no-repeat;
   transform: scale(1.04);
 }
 .screen:not(.dim):not(.finish)::after {
@@ -1615,7 +1615,7 @@ html.is-touch:not(.hw-input) .fps-box.full {
   content: "";
   position: absolute;
   inset: -24px;
-  background: url(assets/menu-bg-blur.jpg) center 40% / cover no-repeat;
+  background: url(assets/menu-bg-neu-blur.jpg) center 40% / cover no-repeat;
   transform: scale(1.04);
 }
 .preload::after {

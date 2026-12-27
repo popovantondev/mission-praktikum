@@ -8,7 +8,7 @@
 
 Ein kleines 3D-Spiel im Browser: Eine Kugel rollt durch die Alpen – Sprünge, Sprint durch Holzstapel, Kühe und am Ziel ein Schaf mit der Zusage. Ohne Installation. Läuft am **Computer, auf Handys und Tablets** (Touch-Steuerung im Querformat).
 
-- **Neu am 13.12.2026:** Handy und Tablet mit Touch-Steuerung · tiefe, warme Sonne und lange Schatten · bewaldeter Bergrücken, detaillierte Tannen auch in der Ferne · Sprint nach links und rechts · Schaf mit dem Brief am Ziel · kein Blitz beim Laden
+- **Neu am 27.12.2026:** neue Grafik mit weichem Abendlicht, Sonnenstrahlen und Dunst · dichtes Gras aus einzelnen Halmen · Kühe und Schaf in 3D · Holzstapel, Kisten und Zaun ohne gleiche Teile · glänzende Kugel mit Augen. Auf Handy, Tablet und schwachen Rechnern läuft die neue Grafik in einer leichteren Fassung
 - **Steuerung am Computer:** `D`/`→` schubsen · `A`/`←` zurückrollen · `S`/`↓` bremsen · `Leertaste` springen (länger halten = höher, in der Luft noch einmal = Doppelsprung) · `Shift` halten und loslassen = Sprint nach vorn · `Shift` + `←`/`A` Sprint nach links · `Shift` + `→`/`D` Sprint nach rechts · `Esc` Pause · `F` Vollbild · `F3` FPS
 - **Touch-Steuerung:** Stick links (← → rollen, ↓ bremsen) · Taste „Springen“ (länger halten = höher) · Taste „Laden“ halten und loslassen = Sprint in Richtung des Sticks. In den Einstellungen („Touch-Steuerung“): Aussehen, schwebender/fester Stick oder Pfeile, Größe, Deckkraft, Linkshänder-Modus, Vibration
 - **Einstellungen:** Grafikstufen (Niedrig…Ultra, Auto), Schärfe, FPS-Limit, Musik und Effekte, „Blitze reduzieren“

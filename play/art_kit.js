@@ -2929,6 +2929,13 @@ window.buildArtKit = function({ B, scene, groundHeight, breakables, checkpoints,
       clearLogs();
       FX.hold = null;
       FX.bt = -1;
+      FX.on = false;
+      for (const o of FX.leaves) o.m.setEnabled(false);
+      for (const S of POP.list) for (const o of S.items) if (o.on && !o.keep) o.t = o.life;
+      for (const q of POP.quads) if (q.on) {
+        q.delay = 0;
+        q.t = q.life;
+      }
       for (const w of built.walls) {
         w.mesh.isVisible = true;
         if (!w.was && w.box.isEnabled()) w.noBack = true;

@@ -9,3 +9,6 @@
 
 ## CC0 (условий нет, указание из уважения)
 Пение птиц (Adam Clark, tinga), звук финиша (jaggedstone) — подробности в `assets/audio/CREDITS.md`.
+
+## CC BY 4.0: модель коровы
+`assets/korova3d/*` — производная работа от модели [«Cow»](https://sketchfab.com/3d-models/cow-99d333e3b4e4470a8d7d38436489c001), автор Josué Boisvert, лицензия CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Изменено: перекрашена, упрощена, голова, рога, глаза и колокольчик сделаны заново, добавлены позы и движения.
