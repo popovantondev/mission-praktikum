@@ -779,6 +779,8 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
     bored: 0,
     boredK: 0,
     boredZoom: 0,
+    zoomV: 0,
+    boredZoomV: 0,
     droop: 0,
     wakeSlow: false,
     zoomOutK: ZOOM_OUT_RATE,
@@ -948,6 +950,8 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
       frontKey = "";
       this.eyes = 0;
       this.zoom = 0;
+      this.zoomV = 0;
+      this.boredZoomV = 0;
       this.idle = 0;
       this.bored = 0;
       this.boredK = 0;
@@ -1282,13 +1286,19 @@ window.createHero = function({ B, scene, actor, shell, groundHeight, radius }) {
       const armed = hp.x > FIRST_SECTION;
       const calm = armed && st.idle > 3;
       this.zoomOutK = this.wakeSlow ? ZOOM_OUT_RATE / WAKE_SLOW : ZOOM_OUT_RATE;
-      const ease = (v, to, k2) => {
-        const d = to - v, st2 = Math.max(Math.abs(d) * Math.min(1, rdt * k2), rdt * 0.05);
-        return Math.abs(d) <= st2 ? to : v + Math.sign(d) * st2;
+      const ease = (n, to, k2, A) => {
+        const v = this[n], d = to - v, w = Math.sign(d), s = this[n + "V"] * w, st2 = Math.min(Math.max(Math.abs(d) * Math.min(1, rdt * k2), rdt * 0.05), (Math.max(0, s) + A * rdt) * rdt);
+        if (Math.abs(d) <= st2) {
+          this[n + "V"] = 0;
+          this[n] = to;
+        } else {
+          this[n + "V"] = rdt > 0 ? w * st2 / rdt : 0;
+          this[n] = v + w * st2;
+        }
       };
-      this.zoom = ease(this.zoom, calm ? 1 : 0, calm ? 0.45 : this.zoomOutK);
+      ease("zoom", calm ? 1 : 0, calm ? 0.45 : this.zoomOutK, calm ? 1.2 : 5);
       const bs = this.bored;
-      this.boredZoom = ease(this.boredZoom, bs > 0 ? 1 : 0, bs > 0 ? BORED_ZOOM_IN_RATE : this.zoomOutK);
+      ease("boredZoom", bs > 0 ? 1 : 0, bs > 0 ? BORED_ZOOM_IN_RATE : this.zoomOutK, bs > 0 ? 1 : 5);
       if (this.zoom < 0.02 && this.boredZoom < 0.02) this.wakeSlow = false;
       this.boredK += ((bs > 0 ? 1 : 0) - this.boredK) * Math.min(1, rdt * (bs > 0 ? 1.5 : 4));
       this.droop += ((bs === 2 ? 0.3 : bs === 1 ? 0.1 : 0) - this.droop) * Math.min(1, rdt * 1);
