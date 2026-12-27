@@ -142,6 +142,12 @@
     D.flipRot();
     showHint();
   });
+  addEventListener("pointerdown", (e) => {
+    if (!hint.contains(e.target)) {
+      clearTimeout(hintTimer);
+      hint.classList.remove("on");
+    }
+  }, { passive: true, capture: true });
   const apply = (force) => {
     const p = D.portrait() && !/[?&]rot=0/.test(q), r = p ? dir : 0;
     root.style.setProperty("--fw", innerWidth + "px");

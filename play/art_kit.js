@@ -2360,10 +2360,11 @@ window.buildArtKit = function({ B, scene, groundHeight, breakables, checkpoints,
     for (let k = 0; k < n; k++) {
       const a = k / n * 6.283 + ph, ca = Math.cos(a), sa = Math.sin(a), d = [ca, Vv[1] * sa, Vv[2] * sa], p = [-sa, Vv[1] * ca, Vv[2] * ca];
       const L = r * (n > 5 ? 0.46 : 0.55), Wd = r * (n > 5 ? 0.17 : 0.32), c = [x + d[0] * r * 0.55, y + d[1] * r * 0.55, z + d[2] * r * 0.55];
-      const ctr = push(b, M.Identity(), [c[0] + Nn[0] * r * 0.06, c[1] + Nn[1] * r * 0.06, c[2] + Nn[2] * r * 0.06], Nn, scl(col, 1), [0.5, 0.5]), ring = [];
+      const kol = 0.9 + 0.12 * Math.sin(k * 2.4 + ph * 3), nrm = (u, q) => [0, 1, 2].map((e) => Nn[e] + d[e] * (1.15 * u - 0.75) - p[e] * 0.55 * q), hc = r * 0.17 * kol;
+      const ctr = push(b, M.Identity(), [c[0] + Nn[0] * hc, c[1] + Nn[1] * hc, c[2] + Nn[2] * hc], nrm(0.5, 0), scl(col, 0.86 * kol), [0.5, 0.5]), ring = [];
       for (let g = 0; g < 8; g++) {
-        const t = g / 8 * 6.283, cu = 0.2 * r * (0.5 + 0.5 * Math.cos(t)), k2 = 0.82 + 0.26 * (0.5 + 0.5 * Math.cos(t));
-        ring.push(push(b, M.Identity(), [c[0] + d[0] * Math.cos(t) * L + p[0] * Math.sin(t) * Wd + Nn[0] * cu, c[1] + d[1] * Math.cos(t) * L + p[1] * Math.sin(t) * Wd + Nn[1] * cu, c[2] + d[2] * Math.cos(t) * L + p[2] * Math.sin(t) * Wd + Nn[2] * cu], Nn, scl(col, Math.min(1.15, k2)), [0.5, 0.5]));
+        const t = g / 8 * 6.283, u = 0.5 + 0.5 * Math.cos(t), cu = r * (0.27 * Math.sin(u * 2.3) * kol + 0.05 * Math.abs(Math.sin(t))), k2 = (0.5 + 0.62 * Math.sqrt(u)) * kol;
+        ring.push(push(b, M.Identity(), [c[0] + d[0] * Math.cos(t) * L + p[0] * Math.sin(t) * Wd + Nn[0] * cu, c[1] + d[1] * Math.cos(t) * L + p[1] * Math.sin(t) * Wd + Nn[1] * cu, c[2] + d[2] * Math.cos(t) * L + p[2] * Math.sin(t) * Wd + Nn[2] * cu], nrm(u, Math.sin(t)), scl(col, Math.min(1.15, k2)), [0.5, 0.5]));
       }
       for (let g = 0; g < 8; g++) tri(b, ctr, ring[g], ring[(g + 1) % 8]);
     }

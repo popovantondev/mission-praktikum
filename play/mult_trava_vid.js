@@ -51,7 +51,7 @@
     for (const m of vse) {
       const s = m.thinInstanceGetWorldMatrices ? m._thinInstanceDataStorage.matrixData : null;
       if (!s) continue;
-      const n = m.thinInstanceCount, a = new Float32Array(n * 16), c = new Float32Array(n * 2);
+      const n = m.thinInstanceCount, a = new Float32Array(n * 16), c = new Float32Array(n * 3);
       let k = 0;
       bylo += n;
       for (let i = 0; i < n; i++) {
@@ -61,13 +61,14 @@
         const p = k * 16;
         for (let j = 0; j < 16; j++) a[p + j] = s[q + j];
         if (kochki.has(m)) {
-          const f = (0.6 + 0.52 * w.m) * (0.8 + 0.36 * w.a), h = a[p + 5] * f, e = h * 0.62;
+          const f = pered.has(m) ? (0.42 + 0.72 * w.m) * (0.74 + 0.4 * w.a) : (0.42 + 0.92 * w.m) * (0.68 + 0.66 * w.a), h = a[p + 5] * f, e = h * 0.62;
           a[p + 4] = a[p + 4] * f + w.dx * e;
           a[p + 6] = w.dz * e;
           a[p + 5] = h;
         }
-        c[k * 2] = w.b;
-        c[k * 2 + 1] = r2;
+        c[k * 3] = w.b;
+        c[k * 3 + 1] = r2;
+        c[k * 3 + 2] = kochki.has(m) ? w.m : 0.7;
         k++;
         const gx = Math.round((x - GX) / D), gz = Math.round((z - GZ) / D), v = s[q + 13] + a[p + 5] * 0.86;
         if (gx < 1 || gz < 1 || gx >= NX - 1 || gz >= NZ - 1) continue;
@@ -123,8 +124,9 @@
         A[i * 4 + 1] = Math.max(-2, Math.min(2, -gx));
         A[i * 4 + 2] = Math.max(-2, Math.min(2, -gz));
         A[i * 4 + 3] = Math.max(0.12, Math.min(0.8, h0 - y));
-        T[i * 4] = c[i * 2];
-        T[i * 4 + 1] = c[i * 2 + 1];
+        T[i * 4] = c[i * 3];
+        T[i * 4 + 1] = c[i * 3 + 1];
+        T[i * 4 + 2] = c[i * 3 + 2];
       }
       m.thinInstanceSetBuffer("matrix", a.subarray(0, n * 16), 16, true);
       m.thinInstanceSetBuffer("tA", A, 4, true);
@@ -136,34 +138,37 @@
       return s.replace(a, b);
     };
     let vs = SS.mult_travaVertexShader;
-    vs = z1(vs, "attribute vec2 uv2;", "attribute vec2 uv2; attribute vec4 tA; attribute vec4 tB; varying vec4 vA; varying vec3 vB;");
-    vs = z1(vs, "vP = p.xyz;", "vP = p.xyz; vA = tA; vB = vec3(tB.xy, p.y - finalWorld[3].y);");
+    vs = z1(vs, "attribute vec2 uv2;", "attribute vec2 uv2; attribute vec4 tA; attribute vec4 tB; varying vec4 vA; varying vec4 vB;");
+    vs = z1(vs, "vP = p.xyz;", "vP = p.xyz; vA = tA; vB = vec4(tB.xy, p.y - finalWorld[3].y, tB.z);");
     SS.mult_trava_vidVertexShader = vs;
     SS.mult_trava_vidFragmentShader = `precision highp float; precision highp sampler2D;
-varying vec3 vP; varying vec3 vN; varying vec4 vI; varying float vH; varying vec4 vA; varying vec3 vB;
-uniform vec3 tC; uniform vec4 tV; uniform mat4 mlSh; ${MP.svet.imenaSh.map((n) => "uniform vec4 " + n + ";").join(" ")}
+varying vec3 vP; varying vec3 vN; varying vec4 vI; varying float vH; varying vec4 vA; varying vec4 vB;
+uniform vec3 tC; uniform vec4 tV; uniform vec4 tU; uniform mat4 mlSh; ${MP.svet.imenaSh.map((n) => "uniform vec4 " + n + ";").join(" ")}
 uniform highp sampler2DShadow mlShTex;
 ${MP.glsl.svet}
 void main() {
   float t = vI.x, y = vB.z; vec3 Nl = normalize(vN), V = normalize(tC - vP), L = mlL.xyz; if (dot(Nl, V) < 0.0) Nl = -Nl;
   vec3 Nk = normalize(vec3(vA.y * tV.z, 1.0, vA.z * tV.z)), N = normalize(Nl * 0.45 + Nk);
   float nl = dot(N, L), pr = pow(max(dot(-V, L), 0.0), 3.0);
-  vec3 A = mix(vec3(0.028, 0.080, 0.022), vec3(0.150, 0.288, 0.048), smoothstep(0.05, 0.95, t));
+  vec3 A = mix(vec3(0.028, 0.080, 0.022), vec3(0.150, 0.288, 0.048), smoothstep(0.05, 0.95, t * mix(1.0, 0.42 + 0.58 * smoothstep(0.06, 0.34, y), tU.x)));
+  { float pl = 0.5 + 0.25 * (sin(vP.x * 1.7 + sin(vP.z * 1.9) * 1.6) + sin(vP.z * 2.6 + vP.x * 0.8)); A *= mix(1.0, (0.50 + 0.85 * fract(vI.w * 7.31 + vB.y * 3.7)) * (0.80 + 0.36 * pl) * (0.58 + 0.56 * vB.w), tU.y); }
   A *= mix(vec3(0.70, 0.88, 1.10), vec3(1.34, 1.08, 0.80), vB.x) * mix(vec3(0.82, 0.90, 1.0), vec3(1.16, 1.09, 0.95), vI.y);
   A = mix(A, vec3(0.30, 0.25, 0.11) * (0.35 + 0.65 * t), step(0.965, vI.w) * 0.8);
   A *= 1.0 + 0.16 * smoothstep(-0.25, 0.25, vI.z) - 0.08;
   float oc = vA.x + (vI.w - 0.5) * 0.10, sv = mix(1.0, smoothstep(oc - 0.13, oc + 0.05, y), tV.x), gl = clamp(y / vA.w, 0.0, 1.0), ao = mix(1.0, mix(0.12, 1.0, gl * gl * (3.0 - 2.0 * gl)), tV.y);
-  float te = mlTen(vP) * mlObl(vP.xz) * mlShar(vP, mlSg); vec3 K = mlK.rgb * te * sv;
+  float te = mlTen(vP) * mlObl(vP.xz) * mlShar(vP, mlSg); vec3 K = mlK.rgb * te * sv * mix(1.0, 0.22 + 0.78 * smoothstep(0.25, 0.95, max(gl * 0.8, t) * (0.70 + 0.45 * fract(vI.w * 5.17 + vB.y * 2.3))), tU.x);   // \u0438 \u043F\u0440\u044F\u043C\u043E\u0435 \u0441\u043E\u043B\u043D\u0446\u0435 \u043D\u0435 \u0434\u043E\u0441\u0442\u0430\u0451\u0442 \u0434\u043E \u043D\u0438\u0437\u0430 \u043A\u043E\u0440\u043E\u0442\u043A\u043E\u0439 \u0442\u0440\u0430\u0432\u044B
   vec3 c = A * (K * (0.10 + 0.80 * max(nl, 0.0)) + mlNebo(N) * 1.05 * ao);
-  c += A * vec3(0.92, 1.16, 0.34) * K * mlR.w * (0.08 + 0.20 * max(-dot(Nl, L), 0.0) + 0.55 * pr) * smoothstep(0.1, 0.9, t);
+  c += A * vec3(0.92, 1.16, 0.34) * K * mlR.w * tU.w * (0.08 + 0.20 * max(-dot(Nl, L), 0.0) + 0.55 * pr) * smoothstep(0.1, 0.9, t);
   { vec3 h = normalize(L + V); c += K * 0.020 * pow(max(dot(normalize(Nl + Nk * 0.5), h), 0.0), 18.0) * t; }
+  { float lu = dot(c, vec3(0.25, 0.65, 0.10)); c = mix(c, lu * vec3(0.98, 1.06, 0.62), tU.z); }   // \u043C\u0435\u043D\u044C\u0448\u0435 \u043A\u0438\u0441\u043B\u043E\u0442\u044B
   c *= 1.0 - 0.30 * smoothstep(0.86, 1.0, t);
   { float m = max(max(c.r, c.g), max(c.b, 1e-4)), q = 0.42; if (m > q) c *= (q + (m - q) / (1.0 + 1.3 * (m - q))) / m; }
   gl_FragColor = vec4(c * tV.w, 1.0);
 }`;
-    const mt = new B.ShaderMaterial("mult-trava-vid", scene, "mult_trava_vid", { attributes: ["position", "normal", "uv", "uv2", "tA", "tB"], uniforms: ["world", "viewProjection", "tW", "tC", "tV", "mlSh", ...MP.svet.imenaSh], samplers: ["mlShTex"] });
+    const mt = new B.ShaderMaterial("mult-trava-vid", scene, "mult_trava_vid", { attributes: ["position", "normal", "uv", "uv2", "tA", "tB"], uniforms: ["world", "viewProjection", "tW", "tC", "tV", "tU", "mlSh", ...MP.svet.imenaSh], samplers: ["mlShTex"] });
     mt.backFaceCulling = false;
-    const V = MP.travaVid = [0.4, 0.6, 1.6, 1.15];
+    const V = MP.travaVid = [0.65, 0.92, 2.1, 2];
+    const U = MP.travaVid2 = [1, 1, 0.1, 0.65];
     const sg = gfx.shadows, sh4 = new Float32Array(4);
     let ef = null;
     const put = (n, x, y, z, w) => ef.setFloat4(n, x, y, z, w);
@@ -174,6 +179,7 @@ void main() {
       ef.setFloat4("tW", t, w ? w.x0 : 0, w ? w.t0 : -1e9, w ? w.amp : 0);
       ef.setFloat3("tC", g.x, g.y, g.z);
       ef.setFloat4("tV", V[0], V[1], V[2], V[3]);
+      ef.setFloat4("tU", U[0], U[1], U[2], U[3]);
       MP.svet.kazhdyi(put);
       MP.sharR(sh4);
       ef.setFloat4("mlSg", sh4[0], sh4[1], sh4[2], est("shar") ? sh4[3] : 0);

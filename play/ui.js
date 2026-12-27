@@ -548,7 +548,7 @@
   function addKeyHint(node, name, esc) {
     if (name === "title" || name === "loading") return;
     const k = (t) => "<kbd>" + t + "</kbd>";
-    const h = el("div", "keyhint", "<span>" + k("\u2191") + k("\u2193") + " " + T("hintNav") + "</span>" + (name === "settings" ? "<span>" + k("\u2190") + k("\u2192") + " " + T("hintAdjust") + "</span>" : "") + "<span>" + k(T("keySpace")) + " / " + k("Enter") + " " + T("hintOk") + "</span>" + (esc ? "<span>" + k("Esc") + " " + T("hintBack") + "</span>" : ""));
+    const h = el("div", "keyhint", "<span>" + k("\u2191") + k("\u2193") + " " + T("hintNav") + "</span>" + (name === "settings" ? "<span>" + k("\u2190") + k("\u2192") + " " + T("hintAdjust") + "</span>" : "") + "<span>" + k(T("keySpace")) + " / " + k("Enter") + " " + T("hintOk") + "</span>" + (esc ? "<span>" + k("Esc") + " " + T("back") + "</span>" : ""));
     h.setAttribute("aria-hidden", "true");
     node.append(h);
   }
@@ -734,6 +734,7 @@
     s.append(el("h2", "heading", "Mission Praktikum"), el("div", "ribbon rauten"), m);
     const D = window.MPDevice;
     if (D?.ios && !D.standalone && !fsSupported()) s.append(el("p", "a2hs", T("a2hs")));
+    window.MPNachalo?.zagruzit();
     show("menu", s, null);
   }
   function modeScreen() {
@@ -1325,6 +1326,8 @@
   }
   let hud = null, playing = false;
   async function startGame(levelId) {
+    const izMenu = typeof levelId !== "string", NA = window.MPNachalo;
+    NA?.stop();
     if (typeof levelId !== "string") levelId = "L0";
     const g2 = game();
     if (!g2) return;
@@ -1335,13 +1338,26 @@
       if (!g2.ready) return mainMenu();
     }
     hideScreen();
+    let ubrat = null;
+    if (izMenu && NA) {
+      window.GameAudio?.stopMusic?.(0.6);
+      ubrat = await NA.kino(Math.max(settings.music, settings.sfx) / 100, T("skipFilm"));
+    }
     buildHud();
     applySettings(false);
     g2.start(levelId);
     playing = true;
+    window.MPMult?.birka?.nadet();
+    if (izMenu && NA) {
+      NA.zhdi = !!ubrat;
+      NA.vyezd(g2);
+      ubrat?.(() => {
+        NA.zhdi = false;
+      });
+    }
     syncCursor();
     window.GameAudio?.setMood("play");
-    window.GameAudio?.music("level0", true);
+    window.GameAudio?.music("level0", true, ubrat && NA.vhod());
   }
   function stopGame() {
     const g2 = game();
@@ -1349,6 +1365,7 @@
     syncCursor();
     hud?.root.classList.add("off");
     if (g2?.running) g2.stop();
+    window.MPNachalo?.stop();
     window.GameAudio?.music("title");
   }
   function pauseGame() {
@@ -1574,7 +1591,7 @@
   }
   function toastSoon() {
     const n = el("div", "toast on soon", T("soon"));
-    n.style.cssText = "position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:50;pointer-events:none";
+    n.style.cssText = "position:fixed;left:50%;" + (document.documentElement.classList.contains("is-phone") ? "top:3%;" : "bottom:12%;") + "transform:translateX(-50%);z-index:50;pointer-events:none";
     root.appendChild(n);
     setTimeout(() => n.remove(), 2600);
   }

@@ -169,12 +169,16 @@
           if ((c.mooT -= dt) <= 0) {
             c.mooT = 20 + c.rnd() * 20;
             const dur = window.GameAudio.moo(c.seed, 0.55 * Math.pow(1 - dx / 24, 1.5));
-            if (dur > 0) c.mooE = { u: -0.02, dur };
+            if (dur > 0) c.mooE = {
+              t0: performance.now() / 1e3 + 0.02 + (window.GameAudio.diag?.()?.lat || 0),
+              dur
+              /* рот — по настоящему времени, как у овцы (27.12) */
+            };
           }
         }
         if (c.mooE) {
           const e = c.mooE;
-          e.u += dt;
+          e.u = performance.now() / 1e3 - e.t0;
           const sm = (v) => {
             v = Math.max(0, Math.min(1, v));
             return v * v * (3 - 2 * v);

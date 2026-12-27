@@ -149,7 +149,7 @@
     const vol = 0.12 + 0.6 * Math.pow(clamp(1 - ad / (S.RB + 6)), 1.3), A2 = window.GameAudio, res = A2 && A2.bleat ? A2.bleat(vol) : null;
     S.bleatAt = 0;
     S.bleatNext = t + R(S, 30, 60);
-    S.bleatE = { t0: t + (res ? res.lat : 0.02), dur: res ? res.dur : 2.3 };
+    S.bleatE = { t0: performance.now() / 1e3 + (res ? res.lat : 0.02), dur: res ? res.dur : 2.3 };
     api.log.push({ at: +(performance.now() / 1e3).toFixed(3), t: +t.toFixed(2), ad: +ad.toFixed(2), vol: +vol.toFixed(2), sound: !!res, alert: S.alertOn });
     if (api.log.length > 50) api.log.shift();
   }
@@ -198,13 +198,15 @@
       S.headE = { t0: t, at: R(S, 0.8, 1.1), hold: R(S, 0.4, 0.5), rel: R(S, 1.3, 1.5), amp: (S.rnd() < 0.5 ? -1 : 1) * R(S, 1.4, 1.7) };
       S.headNext = t + R(S, 4, 9);
     }
+    const nast = performance.now() / 1e3, dn = Math.min(0.1, nast - (S.nast || nast));
+    S.nast = nast;
     let mt = 0;
     if (S.bleatE) {
-      const u = t - S.bleatE.t0 + 0.07;
+      const u = nast - S.bleatE.t0 + 0.07;
       if (u > S.bleatE.dur + 0.3) S.bleatE = null;
       else mt = 0.95 * Math.pow(clamp((bleatLevel(u) - 0.12) / 0.88), 0.85);
     }
-    S.mouthV = slew(S.mouthV || 0, mt, dt, 0.07, 0.08);
+    S.mouthV = slew(S.mouthV || 0, mt, dn, 0.07, 0.08);
     const sup = S.surprise;
     P.surprise = sup;
     P.mouth = S.mouthV;

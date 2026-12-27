@@ -1910,6 +1910,8 @@
       api.wakeDraw = () => {
         pausedDraws = 0;
       };
+      const CHASTOTY = [1 / 48, 1 / 50, 1 / 72, 1 / 75, 1 / 90, 1 / 100, 1 / 144, 1 / 165, 1 / 180, 1 / 200], chG = new Float64Array(60), chS = new Float64Array(60);
+      let chN = 0, chShag = 0;
       frameDtMs = -1;
       engine.stopRenderLoop();
       engine.runRenderLoop(() => {
@@ -1919,10 +1921,28 @@
         }
         const now = performance.now(), rawMs = Math.min(now - lastLoopT, 1e3), raw = Math.min(rawMs / 1e3, 0.05);
         lastLoopT = now;
+        chG[chN++ % 60] = raw;
+        if (chN % 60 === 0) {
+          chS.set(chG);
+          chS.sort();
+          let q = 0;
+          for (let i = 15; i < 45; i++) q += chS[i];
+          q /= 30;
+          let l = 0;
+          for (const c of SNAP) if (Math.abs(q - c) < 0.05 * c) l = -1;
+          if (!l) {
+            for (const c of CHASTOTY) if (Math.abs(q - c) < 0.03 * c) l = c;
+          }
+          chShag = l;
+        }
         let step2 = raw;
-        for (const c of SNAP) if (Math.abs(raw - c) < 0.2 * c) {
-          step2 = c;
-          break;
+        if (chShag > 0) {
+          if (Math.abs(raw - chShag) < 0.2 * chShag) step2 = chShag;
+        } else if (chShag < 0) {
+          for (const c of SNAP) if (Math.abs(raw - c) < 0.2 * c) {
+            step2 = c;
+            break;
+          }
         }
         if (!api.paused && !api.manualTicks) {
           elapsed += step2;
@@ -1952,6 +1972,7 @@
         } else nextDrawT = 0;
         frameDtMs = lastDrawT ? Math.min(now - lastDrawT, 100) : engine.getDeltaTime();
         lastDrawT = now;
+        engine._deltaTime = frameDtMs;
         draw();
         api.drawT = now;
         api.drawN = (api.drawN || 0) + 1;

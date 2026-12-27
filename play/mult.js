@@ -74,6 +74,11 @@
       dofN: 0.3,
       dofK: 0.62,
       dofR: 62e-4,
+      bokR: 0.013,
+      bokS: 0.6,
+      bokN: 0.5,
+      obod: 0.75,
+      limon: 0.6,
       bloom: 0.085,
       porog: 1.25,
       exp: 0.94,
@@ -180,16 +185,16 @@ void main() {
   gl_FragColor = vec4(c / w, a * 0.25);
 }`,
     dof: HEAD + `
-uniform vec4 mD;
+uniform vec4 mD; uniform vec4 mB;
 void main() {
   vec4 c0 = texture(textureSampler, vUV);
   if (c0.a < 0.02) { gl_FragColor = c0; return; }
   vec3 c = c0.rgb * 0.6; float w = 0.6;
-  vec2 r = mD.w * vec2(float(textureSize(textureSampler, 0).y) / float(textureSize(textureSampler, 0).x), 1.0) * c0.a;
+  vec2 l = (vUV * 2.0 - 1.0) * mB.y, r = mD.w * vec2(float(textureSize(textureSampler, 0).y) / float(textureSize(textureSampler, 0).x), 1.0) * c0.a;
   for (int i = 0; i < PROB; i++) {
     float t = (float(i) + 0.5) / PROB.0, a = float(i) * 2.399963, q = sqrt(t);
-    vec4 s = texture(textureSampler, vUV + vec2(cos(a), sin(a)) * q * r);
-    float k = smoothstep(0.0, 0.35, s.a);
+    vec2 p = vec2(cos(a), sin(a)) * q; vec4 s = texture(textureSampler, vUV + p * r);
+    float e = (1.0 - q) * 3.0, k = smoothstep(0.0, 0.35, s.a) * mix(1.0, 0.45 + 1.5 * exp(-e * e), mB.x) * smoothstep(0.0, 0.2, 1.08 - length(p + l));
     c += s.rgb * k; w += k;
   }
   gl_FragColor = vec4(c / w, c0.a);
@@ -252,8 +257,8 @@ void main() {
     svod: HEAD + MP.glsl.mir + MP.glsl.tuman + MP.glsl.agx + `
 uniform sampler2D mScn; uniform sampler2D mDep; uniform sampler2D mDof; uniform sampler2D mBlm; uniform sampler2D mLuc;
 uniform vec4 mD; uniform vec4 mB; uniform vec4 mG; uniform vec4 mShar; uniform vec4 mShr2;
-#ifdef LUCHI_L
 uniform vec4 mLz;
+#ifdef LUCHI_L
 float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float ns2(vec2 x) { vec2 i = floor(x), f = fract(x), o = vec2(0.0, 1.0); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + o.yx), f.x), mix(h21(i + o.xy), h21(i + o.yy), f.x), f.y); }
 #endif
@@ -265,7 +270,7 @@ void main() {
 #endif
 #ifdef DOF_L
   { float k = clamp((1.0 - mD.x / z - mD.y) / mD.z, 0.0, 1.0);
-    if (k > 0.04) { vec4 s = texture(mDof, vUV); vec3 a = s.rgb * (0.25 + s.a); float w = 0.25 + s.a; vec2 r = 0.0052 * k * vec2(mB.w / 1.3, 1.0);
+    if (k > 0.04) { vec4 s = texture(mDof, vUV); vec3 a = s.rgb * (0.25 + s.a); float w = 0.25 + s.a; vec2 r = mLz.w * k * vec2(mB.w / 1.3, 1.0);
       for (int i = 0; i < 6; i++) { float t = float(i) * 1.0472 + 0.4, q = (i & 1) == 0 ? 1.0 : 0.55; s = texture(mDof, vUV + vec2(cos(t), sin(t)) * r * q); float v = smoothstep(0.0, 0.35, s.a); a += s.rgb * v; w += v; }
       c = mix(c, a / w, smoothstep(0.04, 0.30, k)); } }
 #endif
@@ -553,7 +558,10 @@ void main() {
       gl1(e);
       mD(e);
     }, "pol", 0.5);
-    if (dof) shag("dof", ["mD"], [], mD, "dof", 0.5);
+    if (dof) shag("dof", ["mD", "mB"], [], (e) => {
+      mD(e);
+      e.setFloat4("mB", P.obod, P.limon, 0, 0);
+    }, "dof", 0.5);
     if (bloom) {
       shag("yark", ["mB"], [], (e) => e.setFloat4("mB", P.porog, 0, 0, 0), "yar", 0.25);
       shag("razm", ["mS"], [], (e) => e.setFloat2("mS", 1, 0), "bl1", 0.125);
@@ -591,7 +599,7 @@ void main() {
       B1(e, "mScn", T.scn);
       if (dof) B1(e, "mDof", T.dof);
       else if (DL) B1(e, "mDof", T.pol);
-      if (LL) e.setFloat4("mLz", P.luZ, P.veer, (window.__windT ?? performance.now() / 1e3) % 3600, 0);
+      if (LL || DL) e.setFloat4("mLz", P.luZ, P.veer, (window.__windT ?? performance.now() / 1e3) % 3600, P.dofR * 0.84);
       if (bloom) B1(e, "mBlm", T.bl2);
       if (luchi) B1(e, "mLuc", T.luc);
       e.setFloat4("mD", P.fok, P.dofN, P.dofK, P.tum[1]);

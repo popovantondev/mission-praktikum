@@ -123,9 +123,9 @@
       if (!ctx || !enabled) return;
       popSound();
     },
-    music(name, restart = false) {
+    music(name, restart = false, vhod = null) {
       wantTrack = name;
-      if (ctx) switchTrack(name, restart);
+      if (ctx) switchTrack(name, restart, vhod);
     },
     stopMusic(sec = 1.5) {
       wantTrack = null;
@@ -605,7 +605,7 @@
       return row;
     });
   }
-  function switchTrack(name, restart = false) {
+  function switchTrack(name, restart = false, vhod = null) {
     if (!ctx) {
       wantTrack = name;
       return;
@@ -623,9 +623,12 @@
       L[n].gain.value = 0;
       L[n].connect(bus);
     }
-    M = { name, T, bus, L, mel: buildMelody(T), spk: buildSparkle(T), step: 0, bar: 0, loops: 0, next: ctx.currentTime + 0.06, stepDur: 60 / T.bpm / 4, started: ctx.currentTime, intro: T.intro, want: T.calm ? { base: 1, rhythm: 0, melody: 0.8, sparkle: 0.45 } : T.intro ? { base: 1, rhythm: 0.6, melody: 1, sparkle: 0.8 } : { base: 1, rhythm: 0, melody: 0, sparkle: 0 }, introHold: !!T.intro, shown: {}, fading: false, notes: 0 };
+    M = { name, T, bus, L, mel: buildMelody(T), spk: buildSparkle(T), step: 0, bar: 0, loops: 0, next: ctx.currentTime + 0.06 + (vhod?.cherez || 0), stepDur: 60 / T.bpm / 4, started: ctx.currentTime, intro: T.intro, want: T.calm ? { base: 1, rhythm: 0, melody: 0.8, sparkle: 0.45 } : T.intro ? { base: 1, rhythm: 0.6, melody: 1, sparkle: 0.8 } : { base: 1, rhythm: 0, melody: 0, sparkle: 0 }, introHold: !!T.intro, shown: {}, fading: false, notes: 0 };
     bus.gain.setValueAtTime(1e-4, ctx.currentTime);
-    bus.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 0.35);
+    if (vhod) {
+      bus.gain.setValueAtTime(1e-4, ctx.currentTime + vhod.cherez);
+      bus.gain.linearRampToValueAtTime(1, ctx.currentTime + vhod.cherez + vhod.za);
+    } else bus.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 0.35);
     musicLP.frequency.setValueAtTime(T.calm ? 2600 : 3200, ctx.currentTime);
     if (!schedTimer) schedTimer = setInterval(schedule, 25);
   }
