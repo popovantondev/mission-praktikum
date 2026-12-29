@@ -335,11 +335,62 @@ kbd {
   border: 1px solid var(--ppk-line);
   border-radius: var(--ppk-radius-l);
 }
-.film-note {
+.film-card {
+  position: relative;
+  display: block;
   max-width: 960px;
-  margin: 10px auto 0;
-  color: var(--ppk-muted);
-  font-size: 14px;
+  margin: 0 auto;
+  border: 1px solid var(--ppk-line);
+  border-radius: var(--ppk-radius-l);
+  overflow: hidden;
+}
+.film-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.film-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  border-radius: 50%;
+  background: rgba(10, 16, 12, .72);
+  transition: background-color .15s;
+}
+.film-play::after {
+  content: "";
+  position: absolute;
+  left: 33px;
+  top: 25px;
+  border-style: solid;
+  border-width: 17px 0 17px 27px;
+  border-color: transparent transparent transparent #fff;
+}
+.film-card:hover .film-play {
+  background: rgba(10, 16, 12, .9);
+}
+.film-card:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.film-go {
+  margin: 16px 0 0;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .film-play {
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+  }
+  .film-play::after {
+    left: 25px;
+    top: 19px;
+    border-width: 13px 0 13px 21px;
+  }
 }
 .film-btn {
   min-height: 58px;
