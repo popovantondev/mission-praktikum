@@ -35,6 +35,7 @@
     loadingTrack: "Strecke wird geladen\u2026",
     tagline: "Bayern \xB7 Classic",
     skipFilm: "\xDCberspringen",
+    playFilm: "Film weiter ansehen",
     play: "Spielen",
     fullscreen: "Vollbild",
     fullscreenOff: "Vollbild beenden",

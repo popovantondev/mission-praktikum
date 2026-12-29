@@ -131,6 +131,9 @@
       wantTrack = null;
       fadeMusic(sec);
     },
+    hush(on) {
+      if (ctx && master) master.gain.setTargetAtTime(on || !enabled ? 0 : vol, ctx.currentTime, 0.3);
+    },
     setMood(m) {
       this.mood = m;
     },

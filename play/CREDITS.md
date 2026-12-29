@@ -10,6 +10,7 @@
 - Пение птиц: «Fringilla coelebs singing in Norfolk, England» — Adam Clark, CC0 1.0 (https://commons.wikimedia.org/wiki/File:Fringilla_coelebs_singing_in_Norfolk,_England.ogg); «Common blackbird singing denoised» — tinga, CC0 1.0 (https://commons.wikimedia.org/wiki/File:Common_blackbird_singing_denoised.flac).
 - Блеяние овцы: фрагмент «Sheep bleating.ogg» (https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg), автор earthcalling (PDSounds), Public domain.
 - Вступительный ролик (`assets/intro/`): собственный материал проекта; музыка и эффекты — собственный синтез, голос рассказчика синтезирован (Google AI Studio).
+- Мультфильм после финиша и на странице игры (`../assets/film/`): собственный фильм проекта; 3D-модели и звуки других авторов перечислены с лицензиями на [странице лицензий](../credits.html#film).
 
 ## Графика
 - Движок Babylon.js (лицензия — `vendor/license.md`).
