@@ -4,7 +4,7 @@
 
 <a href="https://popovantondev.github.io/mission-praktikum/play/index.html"><img src="assets/web/hero.webp" width="880" alt="Mission Praktikum: шар у финишных ворот в Альпах"></a>
 
-### **[▶ Играть сейчас](https://popovantondev.github.io/mission-praktikum/play/index.html)** · [Сайт игры](https://popovantondev.github.io/mission-praktikum/index-ru.html) · [Все программы](https://popovantondev.github.io/popovantondev/index-ru.html)
+### **[▶ Играть сейчас](https://popovantondev.github.io/mission-praktikum/play/index.html)** · [Мультфильм (6:01, на немецком)](https://popovantondev.github.io/mission-praktikum/index-ru.html#film) · [Сайт игры](https://popovantondev.github.io/mission-praktikum/index-ru.html) · [Все программы](https://popovantondev.github.io/popovantondev/index-ru.html)
 
 Небольшая 3D-игра в браузере: шар катится по Альпам — прыжки, рывок сквозь поленницы, коровы, а на финише овца с письмом-согласием. Без установки. Работает на **компьютере, телефоне и планшете** (сенсорное управление, экран горизонтально).
 

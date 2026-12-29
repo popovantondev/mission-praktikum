@@ -4,7 +4,7 @@
 
 <a href="https://popovantondev.github.io/mission-praktikum/play/index.html"><img src="assets/web/hero.webp" width="880" alt="Mission Praktikum: the ball at the finish gate in the Alps"></a>
 
-### **[▶ Play now](https://popovantondev.github.io/mission-praktikum/play/index.html)** · [Website](https://popovantondev.github.io/mission-praktikum/index-en.html) · [All applications](https://popovantondev.github.io/popovantondev/index-en.html)
+### **[▶ Play now](https://popovantondev.github.io/mission-praktikum/play/index.html)** · [Watch the film (6:01, German)](https://popovantondev.github.io/mission-praktikum/index-en.html#film) · [Website](https://popovantondev.github.io/mission-praktikum/index-en.html) · [All applications](https://popovantondev.github.io/popovantondev/index-en.html)
 
 A small 3D browser game: a ball rolls through the Alps — jumps, a dash through log piles, cows, and at the finish a sheep with the acceptance letter. No installation. Runs on **computers, phones and tablets** (touch controls, landscape).
 

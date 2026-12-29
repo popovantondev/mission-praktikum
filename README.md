@@ -4,7 +4,7 @@
 
 <a href="https://popovantondev.github.io/mission-praktikum/play/index.html"><img src="assets/web/hero.webp" width="880" alt="Mission Praktikum: die Kugel am Zieltor in den Alpen"></a>
 
-### **[▶ Jetzt spielen](https://popovantondev.github.io/mission-praktikum/play/index.html)** · [Webseite](https://popovantondev.github.io/mission-praktikum/index.html) · [Alle Anwendungen](https://popovantondev.github.io/popovantondev/index.html)
+### **[▶ Jetzt spielen](https://popovantondev.github.io/mission-praktikum/play/index.html)** · [Film ansehen (6:01)](https://popovantondev.github.io/mission-praktikum/index.html#film) · [Webseite](https://popovantondev.github.io/mission-praktikum/index.html) · [Alle Anwendungen](https://popovantondev.github.io/popovantondev/index.html)
 
 Ein kleines 3D-Spiel im Browser: Eine Kugel rollt durch die Alpen – Sprünge, Sprint durch Holzstapel, Kühe und am Ziel ein Schaf mit der Zusage. Ohne Installation. Läuft am **Computer, auf Handys und Tablets** (Touch-Steuerung im Querformat).
 

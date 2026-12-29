@@ -321,3 +321,39 @@ kbd {
     border-radius: 14px;
   }
 }
+#film {
+  scroll-margin-top: 84px;
+}
+.film-video {
+  display: block;
+  width: 100%;
+  max-width: 960px;
+  height: auto;
+  aspect-ratio: 16/9;
+  margin: 0 auto;
+  background: #000;
+  border: 1px solid var(--ppk-line);
+  border-radius: var(--ppk-radius-l);
+}
+.film-note {
+  max-width: 960px;
+  margin: 10px auto 0;
+  color: var(--ppk-muted);
+  font-size: 14px;
+}
+.film-btn {
+  min-height: 58px;
+  padding: 12px 20px;
+  border-radius: 14px;
+}
+.film-credits {
+  margin-top: 16px;
+}
+.film-credits ul + ul {
+  margin-top: 12px;
+}
+@media (max-width: 860px) {
+  #film {
+    scroll-margin-top: 136px;
+  }
+}
